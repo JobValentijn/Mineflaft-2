@@ -1,0 +1,875 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mineflaft 2</title>
+<meta name="claude:search" content="Mineflaft 2 is a Dutch-language 3D voxel sandbox with quarter-size blocks. Play creative or survival, visit a village, jungle, volcano and four other dimensions, place furniture and meet creatures. Block building game with keyboard and touch joystick.">
+<style>
+:root{color-scheme:dark;--bg:#10140f;--panel:#1b221a;--ink:#f1f3e8;--mut:#a9b29d;--acc:#e8a13a;--line:#47533f}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#gl{width:100%;height:100%;display:block;touch-action:none}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b0e0acc;padding:16px;z-index:5}
+.box{background:var(--panel);border-radius:10px;padding:20px;max-width:640px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box}
+h1{margin:0 0 6px;font:700 34px ui-monospace,monospace;letter-spacing:-1px}
+button{font:inherit;background:var(--acc);color:#1c1204;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600}
+button.alt{background:#2d372a;color:var(--ink)}
+button:focus-visible{outline:2px solid #fff}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.modes button{text-align:left;padding:14px;font-size:18px}.modes small{display:block;font-size:13px;font-weight:400}
+.modes .alt small{color:var(--mut)}
+kbd{background:#2d372a;border-radius:4px;padding:1px 6px}
+table{border-collapse:collapse;margin:10px 0}td{padding:2px 10px 2px 0;vertical-align:top}
+#cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px;background:linear-gradient(#fff,#fff) center/2px 14px no-repeat,linear-gradient(#fff,#fff) center/14px 2px no-repeat;mix-blend-mode:difference;pointer-events:none}
+#hud{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));background:#0b0e0a99;padding:6px 10px;border-radius:6px;pointer-events:none}
+#bar{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:3px;background:#0b0e0a99;padding:4px;border-radius:8px;max-width:98vw;box-sizing:border-box}
+.slot,.it{position:relative;background:none;padding:0}
+.slot{width:44px;height:44px;flex:0 1 44px;min-width:0;border:2px solid transparent;border-radius:5px}
+.slot.on{border-color:#fff}.slot canvas,.it canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.slot b,.it b{position:absolute;right:1px;bottom:0;font-size:11px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+#name{position:fixed;left:0;right:0;bottom:64px;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
+#toast{position:fixed;left:50%;top:15%;transform:translateX(-50%);background:#0b0e0acc;padding:8px 14px;border-radius:8px;max-width:88vw;width:max-content;text-align:center;pointer-events:none}
+#stats{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);display:flex;gap:10px;width:min(400px,90vw);pointer-events:none;font-size:12px;text-shadow:0 1px 2px #000}
+#stats>div{flex:1;min-width:0}.meter{height:8px;background:#0009;border-radius:4px;overflow:hidden}.meter i{display:block;height:100%}
+#prog{position:fixed;left:50%;top:calc(50% + 16px);width:70px;margin-left:-35px}#prog i{display:block;height:5px;background:#fff}
+#boss{position:fixed;left:50%;top:48px;transform:translateX(-50%);width:min(360px,80vw);text-align:center;pointer-events:none}
+#flash{position:fixed;inset:0;background:#d01010;opacity:0;pointer-events:none}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:5px;justify-content:center;margin-top:10px}
+#grid.list{grid-template-columns:1fr}
+.it{width:44px;height:44px}
+.rec{text-align:left;background:#2d372a;color:var(--ink);font-weight:400}.rec.no{opacity:.5}
+input,select{font:inherit;background:#0f130e;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px;max-width:100%}
+#places{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:12px 0}
+/* touch */
+.tc{display:none;touch-action:none}
+body.touch .tc{display:block}
+#stick{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:100px;width:128px;height:128px;border-radius:50%;background:#0b0e0a66;border:2px solid #fff6}
+#knob{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:#fffc;pointer-events:none}
+#pads{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:100px;width:184px}
+body.touch #pads{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#pads button,#tp{height:56px;background:#0b0e0a99;color:#fff;border:1px solid #fff5;border-radius:50%;padding:0;font-size:12px;touch-action:none;min-width:0}
+#tp{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top,0px));height:40px;width:40px}
+body.touch #bar{gap:1px}body.touch .slot{width:36px;height:36px}
+body.touch #stats{bottom:242px}body.touch #name{bottom:232px}
+@media (max-height:460px){body.touch #stick,body.touch #pads{bottom:56px}body.touch #stats{bottom:64px;width:30vw}body.touch #name{display:none}}
+[hidden]{display:none!important}
+</style>
+<canvas id="gl"></canvas>
+<div id="cross"></div><div id="flash"></div><div id="hud"></div><div id="name"></div>
+<div id="stats" hidden><div>Leven<div class="meter"><i id="hp" style="background:#e0453a"></i></div></div><div>Eten<div class="meter"><i id="food" style="background:#d99a2b"></i></div></div></div>
+<div id="prog" class="meter" hidden><i></i></div>
+<div id="boss" hidden><i></i><span>Sterrenslang</span></div>
+<div id="toast" hidden></div><div id="bar"></div>
+<div id="stick" class="tc" aria-label="Joystick"><div id="knob"></div></div>
+<div id="pads" class="tc">
+<button data-a="KeyV" class="cr">Reis</button><button data-a="KeyF" class="cr">Vlieg</button><button data-a="KeyG">Maat</button>
+<button data-a="inv">Menu</button><button data-a="down">Zak</button><button data-a="jump">Spring</button>
+<button data-a="break">Hak</button><button data-a="use">Zet / Zit</button></div>
+<button id="tp" class="tc" data-a="pause" aria-label="Pauze">II</button>
+
+<div class="ov" id="start"><div class="box">
+<h1>MINEFLAFT 2</h1>
+<div>Kies hoe je wilt spelen.</div>
+<div class="modes">
+<button id="creative">Creative<small>Alle blokken en meubels, vliegen en overal naartoe reizen.</small></button>
+<button id="survival" class="alt">Survival<small>Zelf hakken en maken, eten, en oppassen voor wezens.</small></button></div>
+<table>
+<tr><td><kbd>Z Q S D</kbd></td><td>lopen</td></tr>
+<tr><td><kbd>spatie</kbd> <kbd>shift</kbd></td><td>springen / dalen</td></tr>
+<tr><td>linkerklik</td><td>hakken of slaan</td></tr>
+<tr><td>rechterklik</td><td>plaatsen, zitten, slapen, gebruiken</td></tr>
+<tr><td><kbd>E</kbd> <kbd>G</kbd></td><td>menu / miniblok of groot blok</td></tr>
+<tr><td><kbd>F</kbd> <kbd>V</kbd></td><td>vliegen / reizen (creative)</td></tr>
+<tr><td>touchscreen</td><td>joystick om te lopen, vegen om te kijken, tik om te plaatsen of te gaan zitten</td></tr>
+</table>
+<details><summary>Portalen bouwen (binnenin minstens 3 breed en 8 hoog)</summary>
+<table>
+<tr><td>Nether</td><td>frame van obsidiaan, gebruik de aansteker</td></tr>
+<tr><td>Het Einde</td><td>frame van gepolijste deepslate, gebruik de leegtesleutel</td></tr>
+<tr><td>Hemeleilanden</td><td>frame van glowstone, giet er water in</td></tr>
+<tr><td>Kristalspiegel</td><td>frame van gepolijste kwarts of glas, richt een lichtprisma erop. Een spiegelblok buigt de straal; rechterklik draait de spiegel</td></tr>
+</table></details>
+<p><button class="alt" id="reset">Wereld wissen</button></p>
+</div></div>
+<div class="ov" id="inv" hidden><div class="box">
+<input id="q" placeholder="Zoeken" aria-label="Zoeken"> <select id="cat" aria-label="Categorie"></select> <button class="alt" id="close">Sluiten</button>
+<div id="grid"></div></div></div>
+<div class="ov" id="travel" hidden><div class="box"><h1>Reizen</h1><div id="places"></div><button class="alt" id="tclose">Sluiten</button></div></div>
+<script>
+"use strict";
+const B=[{n:"Lucht"}], TS=8;
+const TILES=[];
+function rng(s){return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296}}
+function rgb(h){return[1,3,5].map(i=>parseInt(h.substr(i,2),16))}
+function tile(col,pat,col2){
+  const id=TILES.length,r=rng(id*7919+13),c=rgb(col),d=col2?rgb(col2):c.map(v=>v*.65);
+  const im={data:new Uint8ClampedArray(TS*TS*4)};
+  for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){
+    let k=c,m=1+(r()-.5)*.16,a=255,e=x==0||y==0||x==7||y==7;
+    if(pat=="brick"&&(y%4==3||(x+(y>>2)*4)%8==7))k=d;
+    else if(pat=="tile"&&(x%4==3||y%4==3))k=d;
+    else if(pat=="plank"){if(y%4==3||(y%4==1&&x==(y*3)%8))k=d}
+    else if(pat=="bark"){if((x*5+(y>>2))%3==0)k=d}
+    else if(pat=="ring"){const q=Math.max(Math.abs(x-3.5),Math.abs(y-3.5))|0;if(q==1||q==3)k=d}
+    else if(pat=="speck"){if(r()<.3)k=d}
+    else if(pat=="frame"){if(e)k=d}
+    else if(pat=="chis"){const q=Math.max(Math.abs(x-3.5),Math.abs(y-3.5))|0;if(q==2)k=d}
+    else if(pat=="crack"){if(x==((y*5+2)%7)||(y==4&&x>3))k=d}
+    else if(pat=="moss"){if(r()<.35)k=rgb("#5d7a34");else if(y%4==3)k=d}
+    else if(pat=="metal"){if(e)k=d;else if((x+y)%7==2)m*=1.2}
+    else if(pat=="glaze"){const u=x<4?x:7-x,v=y<4?y:7-y;if((u+v)%3==0)k=d;else if(u==v)k=[235,228,205]}
+    else if(pat=="glass"){a=e?255:((x+y==4)?190:0)}
+    else if(pat=="tint"){a=e?230:120}
+    else if(pat=="liquid"){m=1+Math.sin((x+y*2)*.8)*.12;a=215}
+    else if(pat=="strip"){if(y%3==0)k=d}
+    else if(pat=="leaf"){if(r()<.18)a=0;else if(r()<.4)k=d}
+    else if(pat=="grassside"){if(y<2+((x*3)%2))k=d}
+    const p=(y*TS+x)*4;im.data.set([k[0]*m,k[1]*m,k[2]*m,a],p);
+  }
+  TILES.push(im.data);return id;
+}
+const byName={};
+function blk(n,cat,col,pat,col2,o={}){
+  const s=tile(col,pat,col2);const b=Object.assign({n,cat,s,t:s,d:s},o);
+  if(o.top){b.t=tile(...o.top)} if(o.bot){b.d=tile(...o.bot)} else if(o.top)b.d=b.t;
+  byName[n]=B.length;B.push(b);return B.length-1;
+}
+let C="Grond en ijs";
+blk("Grasblok",C,"#80603f","grassside","#5f9a35",{top:["#5f9a35"],bot:["#80603f","speck"]});
+[["Aarde","#80603f","speck"],["Grove aarde","#745437","speck"],["Bewortelde aarde","#8c6a4c","bark"],["Podzol","#6b4a27","speck"],["Zwamvlok","#77686f","speck"],["Modder","#3d3a3c"],["Klei","#9fa6b3"],["Zand","#dbcf9c"],["Rood zand","#bd6a2a"],["Grind","#85807c","speck"],["IJs","#93b8f5","tint"],["Pakijs","#8db2f0","crack"],["Blauw ijs","#6f9ff0","crack"],["Sneeuwblok","#f4fbfc"]].forEach(a=>blk(a[0],C,a[1],a[2],null,{fall:/Zand|zand|Grind/.test(a[0])}));
+C="Planten en natuur";
+[["Mosblok","#5b7433","speck"],["Bleek mosblok","#8a9183","speck"],["Hooibaal","#c8a31d","strip"],["Gedroogd kelpblok","#333a25","strip"],["Meloen","#6f9a22","bark"],["Pompoen","#d07a14","bark"],["Paddenstoelenblok (rood)","#b8231f","speck","#e8ddd0"],["Paddenstoelenblok (bruin)","#96704f"],["Honingraatblok","#e5921c","chis"],["Slijmblok","#77c563","tint"],["Honingblok","#f0a92a","tint"],["Bottenblok","#d9d5be","bark"],["Spons","#c8c24a","speck"]].forEach(a=>blk(a[0],C,a[1],a[2],a[3]));
+C="Oceaan en licht";
+[["Prismarijn","#63a196","speck"],["Donkere prismarijn","#335b4b","tile"],["Prismarijnbakstenen","#62ab9e","brick"]].forEach(a=>blk(a[0],C,a[1],a[2]));
+blk("Zeelantaarn",C,"#d6eae2","frame","#7fb3a6",{glow:1});
+["Buis:#3055c8","Hersen:#d35a9c","Bubbel:#a31ca8","Vuur:#b2232c","Hoorn:#d8c73f"].forEach(s=>{const[a,c]=s.split(":");blk(a+"koraalblok",C,c,"speck")});
+blk("Schroomlicht",C,"#f29a48","speck","#ffd58a",{glow:1});
+["Oker:#f7e6a0","Groen:#d5f2c9","Parel:#eeddf0"].forEach(s=>{const[a,c]=s.split(":");blk(a+" kikkerlicht",C,c,"ring","#cbbf9a",{glow:1})});
+C="Functionele blokken";
+[["Werkbank","#8a5a30","tile"],["Oven","#777777","frame"],["Hoogoven","#5d5d62","metal"],["Roker","#66503a","frame"],["Vat","#8b6638","strip"],["Boekenkast","#a8854f","bark","#7a2f2a"],["Muziekkist","#6d412e","chis"],["Nootblok","#70462f","frame"],["TNT","#c23a22","strip","#eeeeee"],["Bodemsteen","#555555","speck","#222222"],["Dispenser","#737373","chis"],["Dropper","#6c6c6c","ring"],["Observer","#5f5f63","tile"],["Zuiger","#9a8455","frame","#777777"],["Crafter","#80746a","metal"],["Doelwit","#e8ded0","ring","#c0342c"]].forEach(a=>blk(a[0],C,a[1],a[2],a[3],{tnt:a[0]=="TNT",hard:a[0]=="Bodemsteen"}));
+C="Houtsoorten";
+[["Eik","#b08d57","#6b5232"],["Spar","#7a5a34","#3b2812"],["Berk","#cbb97e","#d8d7d0"],["Jungle","#b0805c","#564419"],["Acacia","#ad5d32","#68625a"],["Donkere eik","#46301a","#342712"],["Mangrove","#773535","#55432a"],["Kersen","#e2b2ac","#36212c"],["Bleke eik","#e4dbd9","#5f5755"],["Bamboe","#c9ae50","#6f8a2c"],["Karmozijn","#6b344c","#7c1f30"],["Spookachtig","#2e6e69","#3a3f5e"]].forEach(([n,p,s],i)=>{
+  const neth=i>=10,log=i==9?"blok":neth?"stam":"boomstam",wood=neth?"hyfen":"houtblok";
+  blk(n+" "+log,C,s,"bark",null,{top:[p,"ring",s]});
+  blk("Ontschorste "+n.toLowerCase()+" "+log,C,p,"bark",null,{top:[p,"ring"]});
+  if(i!=9){blk(n+" "+wood,C,s,"bark");blk("Ontschorste "+n.toLowerCase()+" "+wood,C,p,"bark")}
+  blk(n+" planken",C,p,"plank");
+});
+blk("Bamboemozaïek",C,"#c9ae50","tile");
+C="Steen en bakstenen";
+const stone=(n,c,list)=>list.forEach(([pre,pat])=>blk(pre?pre+" "+n.toLowerCase():n,C,c,pat));
+stone("Steen","#7e7e7e",[["",""],["Gladde","frame"],["Gebarsten","crack"]]);
+stone("Keisteen","#777777",[["","speck"],["Mossige","moss"]]);
+[["Graniet","#99705f"],["Dioriet","#bfbfc0"],["Andesiet","#878889"]].forEach(([n,c])=>stone(n,c,[["","speck"],["Gepolijste","frame"].slice(0,2)]));
+stone("Calciet","#dfe0dc",[["","speck"]]);
+stone("Tufsteen","#6c6e66",[["","speck"],["Gepolijste","frame"],["Gebeitelde","chis"]]);
+stone("Deepslate","#4d4d52",[["","bark"],["Geplaveide","speck"],["Gepolijste","frame"],["Gebeitelde","chis"],["Versterkte","metal"]]);
+blk("Deepslate bakstenen",C,"#46464b","brick");blk("Gebarsten deepslate bakstenen",C,"#424247","crack");
+blk("Deepslate tegels",C,"#37373a","tile");blk("Gebarsten deepslate tegels",C,"#343437","crack");
+[["Zandsteen","#d8cb9b"],["Rode zandsteen","#b5621f"]].forEach(([n,c])=>stone(n,c,[["","strip"],["Gladde",""],["Gesneden","frame"],["Gebeitelde","chis"]]));
+[["Bakstenen","#97604f","brick","#c9c0b5"],["Steenblokken","#7a7a7a","brick"],["Mossige steenblokken","#74786c","moss"],["Gebarsten steenblokken","#767676","crack"],["Gebeitelde steenblokken","#787878","chis"],["Modderbakstenen","#8a6850","brick"],["Opeengepakte modder","#8e6b50","speck"],["Harsbakstenen","#d05a15","brick"]].forEach(a=>blk(a[0],C,a[1],a[2],a[3]));
+C="Mineralen en metalen";
+[["Steenkool","#1c1c1c"],["IJzer","#dcdcdc"],["Goud","#f7d33c"],["Diamant","#63e6da"],["Smaragd","#2ecb5a"],["Lapis lazuli","#1f46a8"],["Redstone","#b31a05"],["Kwarts","#ebe5dd"],["Amethist","#8662c4"],["Netheriet","#433d40"]].forEach(([n,c])=>blk(n+"blok",C,c,"metal"));
+[["ijzer","#c7a488"],["goud","#d9a52c"],["koper","#9c6a4f"]].forEach(([n,c])=>blk("Blok ruw "+n,C,c,"speck"));
+C="Koper";
+[["","#c06b4f"],["Blootgestelde ","#a17e68"],["Verweerde ","#6d9970"],["Geoxideerde ","#52a385"]].forEach(([p,c])=>["","Gewaxte "].forEach(w=>{
+  [["koperblok","metal"],["gesneden koper","tile"],["gebeitelde koper","chis"],["koperlamp","ring"]].forEach(([n,pat])=>{
+    let s=w+p+n;s=s[0].toUpperCase()+s.slice(1);blk(s,C,c,pat,null,{glow:pat=="ring"})})}));
+const cols=[["Witte","#e4e6e6"],["Lichtgrijze","#8e8e86"],["Grijze","#474f52"],["Zwarte","#17181c"],["Bruine","#724728"],["Rode","#a02722"],["Oranje","#f07613"],["Gele","#f8c527"],["Lichtgroene","#70b919"],["Groene","#546d1b"],["Cyaan","#158991"],["Lichtblauwe","#3aafd9"],["Blauwe","#35399d"],["Paarse","#792aac"],["Magenta","#bd44b3"],["Roze","#ed8dac"]];
+const family=(cat,n,pat,f)=>cols.forEach(([p,c])=>blk(p+" "+n,cat,f?f(c):c,pat,null,{fall:n=="cementpoeder"}));
+const mix=(c,t,a)=>"#"+rgb(c).map((v,i)=>Math.round(v*(1-a)+rgb(t)[i]*a).toString(16).padStart(2,"0")).join("");
+family("Wol en glas","wol","speck");blk("Glas","Wol en glas","#cfe8ee","glass");blk("Getint glas","Wol en glas","#2c2630","tint");family("Wol en glas","glas","tint");
+family("Beton","beton","");family("Beton","cementpoeder","speck");
+blk("Terracotta","Terracotta","#985e43","");
+family("Terracotta","terracotta","",c=>mix(c,"#985e43",.5));family("Terracotta","geglazuurde terracotta","glaze");
+C="Nieuwe wereld";
+blk("Oerwoudbladeren",C,"#2f7a1f","leaf");blk("Reuzenbladeren",C,"#4a9427","leaf");
+blk("Liaan",C,"#3f6b1c","leaf");
+blk("Vulkaanrots",C,"#3b3437","speck");blk("As",C,"#77726f","",null,{fall:true});
+blk("Lava",C,"#ee6a10","speck","#ffc22e",{glow:1});blk("Magmasteen",C,"#3a2320","crack","#f0741a",{glow:1});
+blk("Obsidiaan",C,"#1b1428","speck");blk("Water",C,"#2f6fd0","liquid",null,{water:1});
+
+/* ---------- nieuw in versie 2 ---------- */
+C="Nieuwe dimensies";
+blk("Gepolijste kwarts",C,"#f1ece4","frame");blk("Glowstone",C,"#e8b45a","speck","#fff0a0",{glow:1});
+blk("Netherrots",C,"#6e2c2c","speck");blk("Zielenzand",C,"#4f3d34","speck","#2a1f1a");
+blk("Leegtesteen",C,"#d9dca0","speck");blk("Leegtekristal",C,"#c58cff","chis","#f0d8ff",{glow:1});
+blk("Wolkgras",C,"#d8c9a0","grassside","#8fe0c0",{top:["#8fe0c0"],bot:["#cfc4ae","speck"]});
+blk("Hemelsteen",C,"#c9ced8","speck");blk("Wolk",C,"#f6f8ff","");blk("Goudbladeren",C,"#e3b93a","leaf");
+blk("Paars kristal",C,"#a45cf0","crack","#e8ccff",{glow:1});blk("Blauw kristal",C,"#3f9ff5","crack","#cdeaff",{glow:1});
+blk("Roze kristal",C,"#f276c4","crack","#ffd9ef",{glow:1});blk("Kristalgrot-steen",C,"#2b2740","speck");
+blk("Spiegelijs",C,"#2a3a66","frame","#33467a",{mirror:1});
+blk("Gloeipaddenstoel",C,"#54e0c8","speck","#d8fff6",{glow:1});blk("Paddenstoelsteel",C,"#cfc8d8","bark");
+blk("Lichtprisma",C,"#eafcff","ring","#7fd8ff",{glow:1});blk("Spiegelblok",C,"#c8d8e8","metal","#7a8aa0");
+blk("Lichtstraal",C,"#fff6b0","liquid",null,{ghost:1,glow:1,hidden:1});
+blk("Netherportaal",C,"#8a2be2","liquid",null,{ghost:1,glow:1,hidden:1,portal:"nether"});
+blk("Eindeportaal",C,"#101830","liquid",null,{ghost:1,glow:1,hidden:1,portal:"einde"});
+blk("Hemelportaal",C,"#5fb8ff","liquid",null,{ghost:1,glow:1,hidden:1,portal:"hemel"});
+blk("Kristalportaal",C,"#ff9ae8","liquid",null,{ghost:1,glow:1,hidden:1,portal:"kristal"});
+for(const n of["Water","Liaan","Lava"]){B[byName[n]].ghost=1}
+/* effen kleuren voor wezens en meubels */
+const COL={};function col(h){if(!(h in COL))COL[h]=tile(h,"");return COL[h]}
+const id=n=>{if(!(n in byName))throw Error("onbekend blok "+n);return byName[n]};
+const CLEAR=new Uint8Array(B.length),BLEND=new Uint8Array(B.length),SOLID=new Uint8Array(B.length);
+B.forEach((b,i)=>{if(!i){CLEAR[i]=1;return}SOLID[i]=b.ghost?0:1;
+  if(/glas$|Glas$|IJs$|Slijmblok|Honingblok|Water|bladeren|Liaan|portaal|straal|Spiegelijs/.test(b.n)){CLEAR[i]=1;if(!/^Glas$|bladeren|Liaan/.test(b.n))BLEND[i]=1}});
+
+/* ---------- wereld: chunks van 16 x H x 16, oneindig ---------- */
+const H=144,CS=16,SEA=20;
+const DIMS={boven:"Bovenwereld",nether:"Nether",einde:"Het Einde",hemel:"Hemeleilanden",kristal:"De Kristalspiegel"};
+let dim="boven";
+const worlds={};for(const k in DIMS)worlds[k]=new Map();
+let save={edits:{},portals:{},removed:{},furn:{}};for(const k in DIMS){save.edits[k]={};save.portals[k]=[];save.removed[k]={};save.furn[k]=[]}
+const hash=(a,b,c)=>{let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+function vn(x,z,s){const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
+  return hash(i,j,s)*(1-a)*(1-b)+hash(i+1,j,s)*a*(1-b)+hash(i,j+1,s)*(1-a)*b+hash(i+1,j+1,s)*a*b}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const ck=(cx,cz)=>cx+","+cz;
+
+/* pen: schrijft enkel binnen de huidige chunk */
+let G=null;
+function W(x,y,z,v,onlyAir){const lx=x-G.ox,lz=z-G.oz;if(lx<0||lz<0||lx>15||lz>15||y<0||y>=H)return;const i=lx+16*(lz+16*y);if(onlyAir&&G.d[i])return;G.d[i]=v}
+const touches=(x0,z0,x1,z1)=>x1>=G.ox&&x0<G.ox+16&&z1>=G.oz&&z0<G.oz+16;
+function box(x,y,z,w,h,d,v,onlyAir){if(!touches(x,z,x+w-1,z+d-1))return;const f=typeof v=="function";
+  for(let i=Math.max(x,G.ox);i<Math.min(x+w,G.ox+16);i++)for(let k=Math.max(z,G.oz);k<Math.min(z+d,G.oz+16);k++)for(let j=y;j<y+h;j++)W(i,j,k,f?v(i,j,k):v,onlyAir)}
+function ball(cx,cy,cz,rx,ry,v){if(!touches(cx-rx,cz-rx,cx+rx,cz+rx))return;
+  for(let i=Math.max(cx-rx,G.ox);i<=Math.min(cx+rx,G.ox+15);i++)for(let k=Math.max(cz-rx,G.oz);k<=Math.min(cz+rx,G.oz+15);k++)for(let j=cy-ry;j<=cy+ry;j++){
+    const q=((i-cx)**2+(k-cz)**2)/(rx*rx)+((j-cy)**2)/(ry*ry);if(q<=1&&(q<.7||hash(i,j,k)<.55))W(i,j,k,v,true)}}
+const light=(x,y,z,c,r)=>{if(touches(x,z,x,z))G.lights.push([x+.5,y+.5,z+.5,c,r||40])};
+function furn(t,x,y,z,rot){if(!touches(x,z,x,z))return;const key=t+":"+x+":"+y+":"+z;if(!save.removed[dim][key])G.furn.push({t,x,y,z,rot,key})}
+/* rasterplaatsing: alle cellen rond deze chunk */
+function cells(size,reach,fn){for(let i=Math.floor((G.ox-reach)/size);i<=Math.floor((G.ox+15+reach)/size);i++)for(let j=Math.floor((G.oz-reach)/size);j<=Math.floor((G.oz+15+reach)/size);j++)fn(i,j,k=>hash(i*31+k,j,97))}
+
+/* ----- bovenwereld ----- */
+const VOL={x:330,z:0,r:150};
+function volc(x,z){const d=Math.hypot(x-VOL.x,z-VOL.z);return{d,f:clamp((VOL.r+40-d+vn(x/24,z/24,9)*30-15)/40,0,1)}}
+const isJungle=(x,z)=>x+vn(x/40,z/40,8)*60-30<-90;
+const inVillage=(x,z)=>x>-62&&x<72&&z>-66&&z<70;
+function ground(x,z){
+  if(inVillage(x,z))return SEA+4;
+  let h=SEA+4+(vn(x/70,z/70,1)-.45)*22+(vn(x/23,z/23,2)-.5)*7;
+  const river=Math.abs(x+74-Math.sin(z/60)*16);if(river<14)h=Math.min(h,SEA-6+river*.8);
+  const e=clamp(Math.max(-62-x,x-72,-66-z,z-70,0)/24,0,1);h=SEA+4+(h-SEA-4)*(river<14?1:e);
+  const v=volc(x,z);if(v.d<VOL.r){let c=Math.pow(1-v.d/VOL.r,1.3)*105;if(v.d<30)c=Math.pow(1-30/VOL.r,1.3)*105-(30-v.d)*1.2;h+=c}
+  return Math.round(clamp(h,4,H-14))}
+function house(x0,z0,w,d,wood,wool,dir){const y=SEA+4;if(!touches(x0-3,z0-3,x0+w+3,z0+d+3))return;
+  const P=id(wood+" planken"),L=id(wood+" boomstam"),gl=id("Glas");
+  box(x0,y,z0,w,1,d,P);box(x0,y+1,z0,w,18,d,P);box(x0+1,y+1,z0+1,w-2,18,d-2,0);
+  for(const[a,b]of[[0,0],[w-2,0],[0,d-2],[w-2,d-2]])box(x0+a,y+1,z0+b,2,19,2,L);
+  for(let i=6;i<w-9;i+=12){box(x0+i,y+6,z0,6,6,1,gl);box(x0+i,y+6,z0+d-1,6,6,1,gl)}
+  box(x0,y+6,z0+d/2-4,1,6,8,gl);box(x0+w-1,y+6,z0+d/2-4,1,6,8,gl);
+  const dz=dir>0?z0+d-1:z0;box(x0+w/2-3,y+1,dz,6,12,1,0);
+  for(let k=0;k<=d/2+1;k+=1)box(x0-2,y+19+(k>>0),z0-2+k,w+4,1,Math.max(0,d+4-2*k),id("Bakstenen"));
+  light(x0+(w>>1),y+15,z0+(d>>1),[1,.8,.5],34);box(x0+(w>>1),y+17,z0+(d>>1),2,2,2,id("Zeelantaarn"));
+  const back=dir>0?z0+1:z0+d-7,f=dir>0?1:-1;
+  furn("bed",x0+2,y+1,back,dir>0?0:2);furn("kast",x0+w-7,y+1,dir>0?z0+1:z0+d-4,dir>0?0:2);
+  const mz=z0+(d>>1);furn("tafel",x0+(w>>1)-3,y+1,mz-3,0);furn("stoel",x0+(w>>1)-7,y+1,mz-1,1);furn("stoel",x0+(w>>1)+4,y+1,mz-1,3);
+  furn("bank",x0+w-5,y+1,mz-4,3);
+}
+function bush(x,y,z,r,v){ball(x,y+(r>>1),z,r,Math.max(2,(r*.7)|0),v)}
+function genBoven(){
+  const bed=id("Bodemsteen"),stone=id("Steen"),dirt=id("Aarde"),grass=id("Grasblok"),moss=id("Mosblok"),sand=id("Zand"),water=id("Water"),lava=id("Lava"),vr=id("Vulkaanrots"),as=id("As"),mg=id("Magmasteen");
+  const ores=[id("Steenkoolblok"),id("Blok ruw ijzer"),id("Kwartsblok"),id("Diamantblok")];
+  for(let lx=0;lx<16;lx++)for(let lz=0;lz<16;lz++){const x=G.ox+lx,z=G.oz+lz,h=ground(x,z),v=volc(x,z);
+    for(let y=0;y<=h;y++){let b;
+      if(y==0)b=bed;
+      else if(v.f>.5){b=y<h-30?stone:vr;if(y==h){const n=vn(x/8,z/8,5);b=n>.64?as:n<.2?mg:vr;
+          const flow=Math.abs(Math.atan2(z-VOL.z,x-VOL.x)-2.9-Math.sin(v.d/16)*.1)*v.d;if(v.d>28&&v.d<140&&flow<4)b=lava}}
+      else b=y<h-9?stone:y<h?dirt:h<=SEA+1?sand:isJungle(x,z)&&vn(x/13,z/13,4)>.62?moss:grass;
+      if(b==stone){const q=hash(x>>2,y>>2,z>>2);if(q<.05)b=ores[q<.025?0:q<.038?1:q<.047?2:3]}
+      W(x,y,z,b)}
+    if(v.f<=.5)for(let y=h+1;y<=SEA;y++)W(x,y,z,water);
+    if(v.d<29){const top=Math.round(Math.pow(1-30/VOL.r,1.3)*105)+SEA;for(let y=h+1;y<=top;y++)W(x,y,z,lava)}
+    /* graspollen */
+    if(v.f<.3&&h>SEA+1&&!inVillage(x,z)&&hash(x,z,55)<.025)for(let y=1;y<=1+(hash(x,z,56)*3|0);y++)W(x,h+y,z,id("Oerwoudbladeren"),true)}
+  light(VOL.x,SEA+80,VOL.z,[1,.45,.1],70);
+  /* reuzenbomen in het oerwoud */
+  cells(58,40,(i,j,r)=>{const x=i*58+10+(r(1)*36|0),z=j*58+10+(r(2)*36|0);if(!isJungle(x,z)||inVillage(x,z)||volc(x,z).f>0)return;const h=ground(x,z);if(h<=SEA+1)return;
+    const w=9+(r(3)*6|0),th=Math.min(62+(r(4)*34|0),H-h-18),log=id("Jungle boomstam"),l1=id("Oerwoudbladeren"),l2=id("Reuzenbladeren");
+    const c=w>>1;box(x-c,h-3,z-c,w,th,w,(a,b,d)=>(Math.abs(a-x+c-(w-1)/2)>w/2-2&&Math.abs(d-z+c-(w-1)/2)>w/2-2)?G.d[(a-G.ox)+16*((d-G.oz)+16*b)]:log);
+    for(let k=0;k<8;k++){const an=k*.785,dx=Math.round(Math.cos(an)),dz=Math.round(Math.sin(an));for(let s=0;s<6;s++)box(x+dx*(c+s)-1,h-2,z+dz*(c+s)-1,2,Math.max(1,9-s*2),2,log)}
+    ball(x,h+th,z,26,11,r(5)<.5?l1:l2);ball(x+16,h+th-13,z+8,13,6,l1);ball(x-14,h+th-22,z-10,12,6,l2);
+    box(x+c,h+th-16,z+6,14,3,3,log);box(x-c-12,h+th-25,z-9,12,3,3,log);
+    for(let k=0;k<34;k++){const vx=x+(r(10+k)*46-23|0),vz=z+(r(50+k)*46-23|0),len=10+(r(90+k)*30|0);if(Math.abs(vx-x)>c+1||Math.abs(vz-z)>c+1)box(vx,h+th-6-len,vz,1,len,1,id("Liaan"),true)}});
+  /* gewone bomen op de vlakte */
+  cells(44,20,(i,j,r)=>{const x=i*44+8+(r(1)*28|0),z=j*44+8+(r(2)*28|0);if(r(7)<.35||isJungle(x,z)||inVillage(x,z)||volc(x,z).f>0)return;const h=ground(x,z);if(h<=SEA+1)return;
+    const birch=r(3)<.3,log=id((birch?"Berk":"Eik")+" boomstam"),lf=id(birch?"Reuzenbladeren":"Oerwoudbladeren"),th=26+(r(4)*14|0),w=birch?4:6;
+    box(x-(w>>1),h,z-(w>>1),w,th,w,log);ball(x,h+th,z,15,11,lf);ball(x+7,h+th-6,z-5,9,6,lf)});
+  /* struiken en bloemen */
+  cells(19,8,(i,j,r)=>{const x=i*19+(r(1)*19|0),z=j*19+(r(2)*19|0);if(inVillage(x,z)||volc(x,z).f>0)return;const jg=isJungle(x,z);if(r(3)>(jg?.85:.25))return;const h=ground(x,z);if(h<=SEA+1)return;
+    bush(x,h,z,4+(r(4)*4|0),id("Oerwoudbladeren"));if(!jg&&r(5)<.4)for(let k=0;k<6;k++){const a=x+(r(10+k)*16-8|0),b=z+(r(20+k)*16-8|0),g=ground(a,b);W(a,g+1,b,id("Groene wol"),true);W(a,g+2,b,id(["Rode wol","Gele wol","Witte wol","Roze wol"][k%4]),true)}});
+  cells(63,30,(i,j,r)=>{const x=i*63+(r(1)*40|0),z=j*63+(r(2)*40|0);const v=volc(x,z);if(v.f<.8||v.d<60||r(3)<.5)return;ball(x,ground(x,z),z,4+(r(4)*5|0),5+(r(5)*9|0),id(r(6)<.3?"Obsidiaan":"Vulkaanrots"))});
+  /* dorp */
+  house(-50,-52,40,32,"Eik","Rode",1);house(16,-54,44,32,"Spar","Blauwe",1);house(-52,30,44,34,"Berk","Gele",-1);
+  if(touches(-62,-6,72,6))box(-60,SEA+4,-4,130,1,8,id("Grind"));
+  box(-4,SEA+4,-20,8,1,40,id("Grind"));
+  /* put */
+  box(-8,SEA+5,8,16,5,16,id("Steenblokken"));box(-6,SEA+5,10,12,5,12,water);for(const[a,b]of[[-8,8],[6,8],[-8,22],[6,22]])box(a,SEA+10,b,2,10,2,id("Eik boomstam"));box(-9,SEA+20,7,18,2,18,id("Eik planken"));
+  furn("bank",26,SEA+5,12,0);furn("lamp",-14,SEA+5,-8,0);furn("lamp",14,SEA+5,-8,0);furn("tafel",30,SEA+5,26,0);furn("stoel",26,SEA+5,28,1);furn("stoel",37,SEA+5,28,3);
+  /* ruines in het oerwoud */
+  cells(240,90,(i,j,r)=>{const x=i*240-190+(r(1)*40|0),z=j*240+30+(r(2)*60|0);if(!isJungle(x,z)||!isJungle(x+70,z))return;const y=Math.max(SEA+1,ground(x+36,z+36));
+    const sb=["Steenblokken","Mossige steenblokken","Mossige steenblokken","Gebarsten steenblokken"].map(id),f=(a,b,c)=>sb[hash(a>>1,b>>1,c>>1)*4|0];
+    box(x,y-12,z,72,13,72,f);box(x,y+1,z,72,50,72,0);
+    for(let k=0;k<4;k++)for(const[px,pz]of[[x+4+k*19,z+4],[x+4+k*19,z+60],[x+4,z+4+k*19],[x+60,z+4+k*19]])box(px,y+1,pz,8,14+(hash(px,pz,3)*26|0),8,f);
+    for(let s=0;s<5;s++)box(x+16+s*4,y+1+s*4,z+16+s*4,40-s*8,4,40-s*8,f);
+    box(x+33,y+21,z+33,6,6,6,id("Goudblok"));light(x+36,y+30,z+36,[1,.85,.4],60);box(x+35,y+27,z+35,2,3,2,id("Zeelantaarn"))});
+}
+
+/* ----- nether ----- */
+function genNether(){
+  const rock=id("Netherrots"),lava=id("Lava"),bed=id("Bodemsteen"),soul=id("Zielenzand"),mg=id("Magmasteen");
+  for(let lx=0;lx<16;lx++)for(let lz=0;lz<16;lz++){const x=G.ox+lx,z=G.oz+lz;
+    const fl=Math.round(8+vn(x/45,z/45,21)*30+vn(x/11,z/11,22)*5),ce=Math.round(118-vn(x/38,z/38,23)*42-vn(x/9,z/9,24)*7);
+    for(let y=0;y<fl;y++)W(x,y,z,y==0?bed:y==fl-1&&vn(x/17,z/17,25)>.66?soul:y==fl-1&&hash(x>>1,y,z>>1)<.04?mg:hash(x>>2,y>>2,z>>2)<.02?id("Kwartsblok"):rock);
+    for(let y=fl;y<=18;y++)W(x,y,z,lava);
+    for(let y=ce;y<=124;y++)W(x,y,z,y==124?bed:rock)}
+  cells(46,14,(i,j,r)=>{const x=i*46+(r(1)*46|0),z=j*46+(r(2)*46|0),ce=Math.round(118-vn(x/38,z/38,23)*42-vn(x/9,z/9,24)*7);
+    ball(x,ce-3,z,6,8,id("Glowstone"));light(x,ce-10,z,[1,.75,.35],55)});
+  cells(52,18,(i,j,r)=>{const x=i*52+(r(1)*52|0),z=j*52+(r(2)*52|0),fl=Math.round(8+vn(x/45,z/45,21)*30+vn(x/11,z/11,22)*5);if(fl<=20||r(3)<.3)return;
+    const n=r(4)<.5?"Karmozijn":"Spookachtig",th=22+(r(5)*20|0);box(x-2,fl-1,z-2,5,th,5,id(n+" stam"));ball(x,fl+th,z,14,8,id(n+" planken"));light(x,fl+th-9,z,n=="Karmozijn"?[1,.3,.3]:[.3,1,.9],30);box(x+3,fl+th-9,z,2,2,2,id("Schroomlicht"))});
+}
+/* ----- het einde ----- */
+function endIsle(x,z){const d=Math.hypot(x,z);let t=d<150?(1-(d/150)**2)*34:0;if(d>230){const n=vn(x/55,z/55,31);if(n>.66)t=(n-.66)*80}return t*(.8+vn(x/14,z/14,32)*.4)}
+function genEinde(){
+  const s=id("Leegtesteen");
+  for(let lx=0;lx<16;lx++)for(let lz=0;lz<16;lz++){const x=G.ox+lx,z=G.oz+lz,t=endIsle(x,z);if(t<=1)continue;const top=Math.round(50+vn(x/30,z/30,33)*3);for(let y=Math.round(top-t);y<=top;y++)W(x,y,z,s)}
+  for(let k=0;k<8;k++){const a=k*.785+.3,x=Math.round(Math.cos(a)*88),z=Math.round(Math.sin(a)*88),th=36+k*5;
+    if(touches(x-6,z-6,x+6,z+6)){for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++)if(i*i+j*j<=34)box(x+i,44,z+j,1,th,1,id("Obsidiaan"));box(x-2,44+th,z-2,4,4,4,id("Leegtekristal"));light(x,46+th,z,[.8,.5,1],60)}}
+  cells(37,10,(i,j,r)=>{const x=i*37+(r(1)*37|0),z=j*37+(r(2)*37|0),t=endIsle(x,z);if(t<8||Math.hypot(x,z)<180)return;const top=Math.round(50+vn(x/30,z/30,33)*3);
+    box(x,top,z,3,14+(r(3)*14|0),3,id("Paarse terracotta"));ball(x+1,top+24,z+1,6,5,id("Leegtekristal"));light(x,top+22,z,[.8,.5,1],36)});
+}
+/* ----- hemeleilanden (glowstone + water) ----- */
+function genHemel(){
+  const top=id("Wolkgras"),st=id("Hemelsteen"),water=id("Water");
+  cells(120,70,(i,j,r)=>{const home=i==0&&j==0;if(!home&&r(9)<.2)return;const x=i*120+(home?0:20+r(1)*80|0),z=j*120+(home?0:20+r(2)*80|0),R=home?58:24+(r(3)*30|0),y=home?60:36+(r(4)*48|0);
+    if(touches(x-R-4,z-R-4,x+R+4,z+R+4))for(let a=Math.max(G.ox,x-R-4);a<Math.min(G.ox+16,x+R+5);a++)for(let b=Math.max(G.oz,z-R-4);b<Math.min(G.oz+16,z+R+5);b++){
+      const q=Math.hypot(a-x,b-z)/R+(vn(a/12,b/12,41)-.5)*.35;if(q>=1)continue;const pond=!home&&r(5)<.6&&q<.3,depth=Math.round((1-q*q)*R*.6+vn(a/5,b/5,42)*5);
+      for(let c=y-depth;c<=y;c++)W(a,c,b,c==y?top:hash(a>>2,c>>2,b>>2)<.025?id("Goudblok"):st);
+      if(pond){W(a,y,b,water);W(a,y-1,b,water)}}
+    for(let k=0;k<3;k++){const a=x+((r(20+k)-.5)*R*1.2|0),b=z+((r(30+k)-.5)*R*1.2|0);if(Math.hypot(a-x,b-z)<R*.35)continue;box(a-2,y+1,b-2,4,22,4,id("Berk boomstam"));ball(a,y+25,b,12,9,id("Goudbladeren"))}
+    box(x+(R>>1),y-(R>>2),z,3,(R>>2)+1,3,id("Glowstone"));light(x+(R>>1),y+6,z,[1,.85,.5],30)});
+  cells(90,30,(i,j,r)=>{if(r(1)<.5)return;const x=i*90+(r(2)*60|0),z=j*90+(r(3)*60|0),y=20+(r(4)*14|0);ball(x,y,z,18,4,id("Wolk"));ball(x+12,y+2,z+6,10,4,id("Wolk"))});
+}
+/* ----- de kristalspiegel ----- */
+const KF=24;
+function genKristal(){
+  const rock=id("Kristalgrot-steen"),ice=id("Spiegelijs"),bed=id("Bodemsteen"),cr=["Paars kristal","Blauw kristal","Roze kristal"].map(id),cl=[[.7,.3,1],[.25,.6,1],[1,.4,.8]];
+  const ceil=(x,z)=>Math.round(74+vn(x/34,z/34,51)*56+vn(x/8,z/8,52)*8-(vn(x/52,z/52,53)>.68?(vn(x/52,z/52,53)-.68)*260:0));
+  for(let lx=0;lx<16;lx++)for(let lz=0;lz<16;lz++){const x=G.ox+lx,z=G.oz+lz,mir=vn(x/26,z/26,54)<.68,c=Math.max(KF+1,ceil(x,z));
+    for(let y=0;y<KF;y++)W(x,y,z,y==0?bed:rock);W(x,KF,z,mir?ice:rock);
+    if(!mir){const h=Math.round((vn(x/26,z/26,54)-.68)*30);for(let y=1;y<=h;y++)W(x,KF+y,z,rock)}
+    for(let y=c;y<H-2;y++)W(x,y,z,rock)}
+  cells(44,26,(i,j,r)=>{const x=i*44+(r(1)*44|0),z=j*44+(r(2)*44|0),k=r(3)*3|0,up=r(4)<.65,y0=up?KF:ceil(x,z),n=3+(r(5)*3|0);
+    for(let s=0;s<n;s++){const len=14+(r(10+s)*30|0),dx=(r(20+s)-.5)*1.1,dz=(r(30+s)-.5)*1.1,w=2+(r(40+s)*3|0),ox=(r(50+s)*10-5|0),oz=(r(60+s)*10-5|0);
+      for(let t=0;t<len;t++){const ww=Math.max(1,Math.round(w*(1-t/len)*1.6));box(Math.round(x+ox+dx*t-ww/2),y0+(up?t:-t),Math.round(z+oz+dz*t-ww/2),ww,1,ww,cr[k])}}
+    light(x,y0+(up?14:-14),z,cl[k],58)});
+  cells(31,12,(i,j,r)=>{const x=i*31+(r(1)*31|0),z=j*31+(r(2)*31|0);if(r(3)<.45)return;const th=5+(r(4)*10|0),y=KF+Math.max(0,Math.round((vn(x/26,z/26,54)-.68)*30));
+    box(x,y+1,z,2,th,2,id("Paddenstoelsteel"));ball(x+1,y+th+1,z+1,5,3,id("Gloeipaddenstoel"));light(x,y+th-2,z,[.35,1,.85],26)});
+}
+const GEN={boven:genBoven,nether:genNether,einde:genEinde,hemel:genHemel,kristal:genKristal};
+
+function makeChunk(cx,cz){
+  const c={cx,cz,ox:cx*16,oz:cz*16,d:new Uint16Array(256*H),lights:[],furn:[],mesh:null,dirty:true,top:0};
+  G=c;GEN[dim]();
+  const e=save.edits[dim][ck(cx,cz)];if(e)for(const i in e)c.d[i]=e[i];
+  for(const f of save.furn[dim])if(Math.floor(f.x/16)==cx&&Math.floor(f.z/16)==cz)c.furn.push(f);
+  for(let i=c.d.length-1;i>=0;i--)if(c.d[i]){c.top=(i>>8)+1;break}
+  worlds[dim].set(ck(cx,cz),c);return c}
+const chunkAt=(x,z)=>worlds[dim].get((x>>4)+","+(z>>4));
+const ensure=(x,z)=>chunkAt(x,z)||makeChunk(x>>4,z>>4);
+function get(x,y,z){y=Math.floor(y);if(y<0||y>=H)return 0;x=Math.floor(x);z=Math.floor(z);const c=chunkAt(x,z);return c?c.d[(x&15)+16*((z&15)+16*y)]:0}
+function setBlock(x,y,z,v){if(y<1||y>=H)return;const c=ensure(x,z),i=(x&15)+16*((z&15)+16*y);c.d[i]=v;
+  (save.edits[dim][ck(c.cx,c.cz)]||(save.edits[dim][ck(c.cx,c.cz)]={}))[i]=v;if(y>=c.top)c.top=y+1;c.dirty=true;
+  for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])if((a<0&&(x&15)==0)||(a>0&&(x&15)==15)||(b<0&&(z&15)==0)||(b>0&&(z&15)==15)){const n=worlds[dim].get(ck(c.cx+a,c.cz+b));if(n)n.dirty=true}}
+
+/* ---------- tekenen (WebGL2, texturen als lagen, samengevoegde vlakken) ---------- */
+const cv=document.getElementById("gl"),gl=cv.getContext("webgl2",{antialias:false});
+if(!gl){document.getElementById("start").innerHTML="<div class=box>Deze browser ondersteunt WebGL2 niet. Probeer een recente Chrome, Edge, Firefox of Safari.</div>";throw 1}
+const VS=`#version 300 es
+in vec3 p;in vec2 u;in vec3 a;uniform mat4 m;uniform float flip;out vec3 w;out vec2 v;out vec3 q;
+void main(){vec3 P=p;if(flip>0.)P.y=2.*flip-P.y;w=p;v=u;q=a;gl_Position=m*vec4(P,1.);}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2DArray;
+uniform sampler2DArray t;uniform vec3 eye,sky,amb;uniform float cut,far,alpha;uniform vec4 LP[12];uniform vec3 LC[12];
+in vec3 w;in vec2 v;in vec3 q;out vec4 o;
+void main(){vec4 c=texture(t,vec3(v,floor(q.x+.5)));if(c.a<cut)discard;
+vec3 l=amb*q.y;for(int i=0;i<12;i++){if(LP[i].w<=0.)continue;float d=distance(w,LP[i].xyz)/LP[i].w;if(d<1.)l+=LC[i]*(1.-d)*(1.-d)*1.25*(.55+.45*q.y);}
+l=min(l,vec3(1.25));if(q.z>.5)l=vec3(1.05);
+float f=clamp((distance(w.xz,eye.xz)-far*.62)/(far*.36),0.,1.);o=vec4(mix(c.rgb*l,sky,f),c.a*alpha);}`;
+const P=gl.createProgram();for(const[ty,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(ty);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(P,o)}
+gl.linkProgram(P);gl.useProgram(P);
+const U={};for(const n of["m","flip","eye","sky","amb","cut","far","alpha","LP","LC"])U[n]=gl.getUniformLocation(P,n);
+const AT=["p","u","a"].map(n=>gl.getAttribLocation(P,n));
+function initTex(){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,tx);const n=TILES.length,all=new Uint8Array(n*256);TILES.forEach((d,i)=>all.set(d,i*256));
+  gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA,TS,TS,n,0,gl.RGBA,gl.UNSIGNED_BYTE,all);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}
+function mkMesh(){const vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  AT.forEach((l,i)=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,[3,2,3][i],gl.FLOAT,false,32,[0,12,20][i])});return{vao,b,n:0}}
+function fillMesh(m,a,dyn){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);m.n=a.length/8}
+function draw(m){if(!m.n)return;gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+const SHADE=[.76,.76,1,.55,.88,.64];
+/* een vlak: richting f, positie, breedte w en hoogte h in vlakrichting */
+function face(a,f,x,y,z,w,h,layer,l,emit){
+  let c; /* 4 hoeken + uv */
+  if(f==0)c=[[x+1,y,z+w,0,h],[x+1,y,z,w,h],[x+1,y+h,z,w,0],[x+1,y+h,z+w,0,0]];
+  else if(f==1)c=[[x,y,z,0,h],[x,y,z+w,w,h],[x,y+h,z+w,w,0],[x,y+h,z,0,0]];
+  else if(f==2)c=[[x,y+1,z+h,0,h],[x+w,y+1,z+h,w,h],[x+w,y+1,z,w,0],[x,y+1,z,0,0]];
+  else if(f==3)c=[[x,y,z,0,h],[x+w,y,z,w,h],[x+w,y,z+h,w,0],[x,y,z+h,0,0]];
+  else if(f==4)c=[[x,y,z+1,0,h],[x+w,y,z+1,w,h],[x+w,y+h,z+1,w,0],[x,y+h,z+1,0,0]];
+  else c=[[x+w,y,z,0,h],[x,y,z,w,h],[x,y+h,z,w,0],[x+w,y+h,z,0,0]];
+  for(const i of[0,1,2,0,2,3]){const v=c[i];a.push(v[0],v[1],v[2],v[3],v[4],layer,l,emit)}
+}
+/* samengevoegde meshing */
+const DIR=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const mask=new Int32Array(16*H),tops=new Int16Array(256);
+function meshChunk(c){
+  const opaque=[],blend=[],d=c.d,top=c.top;
+  const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>worlds[dim].get(ck(c.cx+a,c.cz+b)));
+  const at=(x,y,z)=>{if(y<0)return 1;if(y>=H)return 0;let k=c;
+    if(x>15){k=nb[0];x=0}else if(x<0){k=nb[1];x=15}else if(z>15){k=nb[2];z=0}else if(z<0){k=nb[3];z=15}
+    return k?k.d[x+16*(z+16*y)]:0};
+  for(let x=0;x<16;x++)for(let z=0;z<16;z++){let y=top-1;while(y>0&&CLEAR[d[x+16*(z+16*y)]])y--;tops[x+16*z]=y}
+  const roofed=dim=="nether"||dim=="kristal";
+  for(let f=0;f<6;f++){const axis=f<2?0:f<4?1:2,D=DIR[f];
+    const slices=axis==1?top:16,U_=16,V=axis==1?16:top;
+    for(let s=0;s<slices;s++){mask.fill(0,0,U_*V);let any=false;
+      for(let v=0;v<V;v++)for(let u=0;u<U_;u++){
+        const x=axis==0?s:u,y=axis==1?s:v,z=axis==2?s:axis==0?u:v;
+        const b=d[x+16*(z+16*y)];if(!b)continue;const n=at(x+D[0],y+D[1],z+D[2]);
+        if(n&&(!CLEAR[n]||n==b||(B[n].mirror&&!CLEAR[b])))continue;
+        const nx=x+D[0],nz=z+D[2];
+        const shade=!roofed&&!B[b].glow&&nx>=0&&nx<16&&nz>=0&&nz<16&&y+D[1]<tops[nx+16*nz]?1:0;
+        mask[u+U_*v]=b*2+shade;any=true}
+      if(!any)continue;
+      for(let v=0;v<V;v++)for(let u=0;u<U_;){const m=mask[u+U_*v];if(!m){u++;continue}
+        let w=1;while(u+w<U_&&mask[u+w+U_*v]==m)w++;
+        let h=1;grow:while(v+h<V){for(let k=0;k<w;k++)if(mask[u+k+U_*(v+h)]!=m)break grow;h++}
+        for(let j=0;j<h;j++)mask.fill(0,u+U_*(v+j),u+w+U_*(v+j));
+        const id_=m>>1,b=B[id_],x=axis==0?s:u,y=axis==1?s:v,z=axis==2?s:axis==0?u:v;
+        face(BLEND[id_]?blend:opaque,f,c.ox+x,y,c.oz+z,w,h,f==2?b.t:f==3?b.d:b.s,SHADE[f]*(m&1?.68:1),b.glow?1:0);
+        u+=w}
+    }
+  }
+  if(!c.mesh)c.mesh=[mkMesh(),mkMesh()];fillMesh(c.mesh[0],opaque);fillMesh(c.mesh[1],blend);c.dirty=false;
+}
+function dropMesh(c){if(c.mesh){c.mesh.forEach(m=>{gl.deleteBuffer(m.b);gl.deleteVertexArray(m.vao)});c.mesh=null}c.dirty=true}
+function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o}
+/* losse doos voor wezens en meubels, gedraaid om (ox,oz) */
+function cuboid(a,ox,oy,oz,ang,x,y,z,w,h,d,layer,emit){
+  const s=Math.sin(ang),c=Math.cos(ang),t=[];
+  const C=[[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],[[1,0,0],[0,0,0],[0,1,0],[1,1,0]]];
+  const uv=[[0,1],[1,1],[1,0],[0,0]];
+  for(let f=0;f<6;f++)for(const i of[0,1,2,0,2,3]){const p=C[f][i],px=x+p[0]*w,pz=z+p[2]*d;
+    a.push(ox+px*c+pz*s,oy+y+p[1]*h,oz-px*s+pz*c,uv[i][0],uv[i][1],layer,SHADE[f],emit||0)}
+}
+
+/* ---------- meubels ---------- */
+/* dozen: [x,y,z,b,h,d,kleur]; voorkant wijst naar +z, spelerhoogte is 7 */
+const WOOD="#9a6b3f",DARK="#5e3d22",RED="#b3342f",WHITE="#eeeae2",BLUE="#355fa8";
+const FURN={
+  stoel:{n:"Stoel",size:[3,3],sit:2.2,cost:{planks:16},boxes:[[0,0,0,.5,1.8,.5,DARK],[2.5,0,0,.5,1.8,.5,DARK],[0,0,2.5,.5,1.8,.5,DARK],[2.5,0,2.5,.5,1.8,.5,DARK],[0,1.8,0,3,.5,3,WOOD],[0,2.3,0,3,3,.5,WOOD]]},
+  kruk:{n:"Kruk",size:[2,2],sit:2.2,cost:{planks:8},boxes:[[.2,0,.2,.4,1.7,.4,DARK],[1.4,0,.2,.4,1.7,.4,DARK],[.2,0,1.4,.4,1.7,.4,DARK],[1.4,0,1.4,.4,1.7,.4,DARK],[0,1.7,0,2,.5,2,RED]]},
+  bank:{n:"Zetel",size:[9,4],sit:2.3,cost:{planks:24,wool:8},boxes:[[0,0,0,9,1.6,4,BLUE],[0,1.6,0,9,3,1,BLUE],[0,1.6,1,1,1.4,3,"#2b4c86"],[8,1.6,1,1,1.4,3,"#2b4c86"],[1.1,1.6,1,3.3,.6,3,"#4a78c4"],[4.6,1.6,1,3.3,.6,3,"#4a78c4"]]},
+  tafel:{n:"Tafel",size:[7,7],cost:{planks:24},boxes:[[.3,0,.3,.8,3,.8,DARK],[5.9,0,.3,.8,3,.8,DARK],[.3,0,5.9,.8,3,.8,DARK],[5.9,0,5.9,.8,3,.8,DARK],[0,3,0,7,.6,7,WOOD],[2.8,3.6,2.8,1.4,.2,1.4,WHITE],[3.1,3.8,3.1,.8,.7,.8,RED]]},
+  bureau:{n:"Bureau",size:[8,4],cost:{planks:24},boxes:[[0,0,0,2.4,3,4,DARK],[7.4,0,0,.6,3,4,DARK],[0,3,0,8,.5,4,WOOD],[3.4,3.5,.6,3,2,.3,"#222831"],[4.6,3.5,.6,.6,.4,.6,"#222831"],[3.6,3.5,2.4,2.6,.2,1,"#cfd3d8"]]},
+  bed:{n:"Bed",size:[6,9],bed:1,cost:{planks:24,wool:16},boxes:[[0,0,0,6,1,9,DARK],[.2,1,.2,5.6,1,8.6,WHITE],[.1,1.4,3.4,5.8,.8,5.6,RED],[1,2,.5,4,.6,2,"#ffffff"],[0,0,0,6,4,.5,WOOD]]},
+  kast:{n:"Kast",size:[5,3],cost:{planks:32},boxes:[[0,0,0,5,9,3,WOOD],[.3,.4,3,2.1,8.2,.2,DARK],[2.6,.4,3,2.1,8.2,.2,DARK],[2,4.5,3.2,.3,1,.2,"#e8c14a"],[2.7,4.5,3.2,.3,1,.2,"#e8c14a"]]},
+  lamp:{n:"Staande lamp",size:[2,2],light:[1,.85,.55],cost:{planks:8,coal:4},boxes:[[.3,0,.3,1.4,.4,1.4,"#333333"],[.8,.4,.8,.4,6,.4,"#333333"],[0,6,0,2,2,2,"#ffe9a8",1]]},
+  kist:{n:"Kist",size:[4,3],cost:{planks:32},boxes:[[0,0,0,4,2,3,WOOD],[0,2,0,4,1,3,DARK],[1.7,1.5,3,.6,1,.2,"#e8c14a"]]},
+};
+for(const k in FURN){FURN[k].boxes.forEach(b=>b[6]=col(b[6]))}
+function furnExt(f){const s=FURN[f.t].size;return f.rot&1?[s[1],s[0]]:s}
+function furnBoxes(f){ /* wereldcoordinaten [x0,y0,z0,x1,y1,z1,laag,gloei] */
+  const[w,d]=FURN[f.t].size;
+  return FURN[f.t].boxes.map(([x,y,z,bw,bh,bd,c,e])=>{
+    let X=x,Z=z,BW=bw,BD=bd;
+    if(f.rot==1){X=z;Z=w-x-bw;BW=bd;BD=bw} else if(f.rot==2){X=w-x-bw;Z=d-z-bd} else if(f.rot==3){X=d-z-bd;Z=x;BW=bd;BD=bw}
+    return[f.x+X,f.y+y,f.z+Z,f.x+X+BW,f.y+y+bh,f.z+Z+bd*0+BD,c,e||0]})}
+
+/* ---------- eigen wezens ---------- */
+/* h: hoogte, r: halve breedte, parts: [x,y,z,b,h,d,kleur,gloei], voorkant +z */
+const M={};
+function mob(k,o){o.parts.forEach(p=>p[6]=col(p[6]));M[k]=o}
+const legs=(c,x,z,h,w)=>[[-x-w/2,0,-z-w/2,w,h,w,c],[x-w/2,0,-z-w/2,w,h,w,c],[-x-w/2,0,z-w/2,w,h,w,c],[x-w/2,0,z-w/2,w,h,w,c]];
+const eyes=(y,z,dx,c,e)=>[[-dx-.3,y,z,.6,.6,.2,c||"#111111",e],[dx-.3,y,z,.6,.6,.2,c||"#111111",e]];
+function beast(body,head,leg,len,hi,wd,extra){return[...legs(leg,wd/2-.6,len/2-.7,hi,1),[-wd/2,hi,-len/2,wd,wd*.8,len,body],[-1.3,hi+1.5,len/2,2.6,2.6,2.2,head],...eyes(hi+2.8,len/2+2.2,.7),...(extra||[])]}
+const DB=["boven"];
+mob("koe",{n:"Koe",h:6,r:2.2,hp:10,sp:3,food:3,where:"gras",parts:beast("#6b4a35","#e8e0d4","#4a3324",7,2.4,4,[[-1.9,4.2,-1,.2,1.6,2.6,"#e8e0d4"],[-1.6,6.4,4,.6,.9,.6,"#d8cfb0"],[1,6.4,4,.6,.9,.6,"#d8cfb0"]])});
+mob("varken",{n:"Varken",h:4.5,r:1.8,hp:8,sp:3,food:3,where:"gras",parts:beast("#e59a9a","#eeacac","#c77f7f",5,1.4,3.4,[[-.8,3.2,4.7,1.6,1,.4,"#c56f78"]])});
+mob("schaap",{n:"Schaap",h:5.5,r:2,hp:8,sp:2.6,food:2,wool:4,where:"gras",parts:beast("#efece4","#3a332e","#3a332e",5.4,2.2,4)});
+mob("kip",{n:"Kip",h:3,r:.9,hp:4,sp:2.5,food:2,where:"gras",parts:[[-.6,0,-.1,.2,.8,.2,"#e8a020"],[.4,0,-.1,.2,.8,.2,"#e8a020"],[-.9,.8,-1.1,1.8,1.4,2.2,"#f5f5f0"],[-.55,1.8,.7,1.1,1.3,1,"#f5f5f0"],[-.3,2.2,1.7,.6,.4,.5,"#e8a020"],[-.15,3.1,.9,.3,.4,.6,"#c22b22"],...eyes(2.6,1.7,.3)]});
+mob("wolf",{n:"Wolf",h:4.5,r:1.4,hp:12,sp:5,where:"gras",parts:beast("#9a9ca0","#b4b6ba","#6d6f74",5,1.8,2.8,[[-.4,3.4,-4.4,.8,.8,2,"#6d6f74"],[-1.2,5.9,3.4,.7,.9,.5,"#6d6f74"],[.5,5.9,3.4,.7,.9,.5,"#6d6f74"]])});
+mob("aap",{n:"Aap",h:5,r:1.2,hp:8,sp:5,where:"oerwoud",hop:1,parts:[[-1,0,-.4,.7,1.6,.8,"#6a4426"],[.3,0,-.4,.7,1.6,.8,"#6a4426"],[-1.1,1.6,-.7,2.2,2,1.4,"#7b5130"],[-1.7,1.2,-.2,.5,2.2,.5,"#6a4426"],[1.2,1.2,-.2,.5,2.2,.5,"#6a4426"],[-1,3.6,-.6,2,1.8,1.6,"#7b5130"],[-.7,3.8,1,1.4,1.2,.2,"#d8b184"],...eyes(4.4,1.2,.35),[-.2,1.8,-2.4,.4,.4,1.8,"#6a4426"],[-.2,1.8,-2.6,.4,1.8,.4,"#6a4426"]]});
+mob("toekan",{n:"Toekan",h:3,r:1,hp:4,sp:6,fly:14,where:"oerwoud",parts:[[-.8,0,-1.2,1.6,1.6,2.4,"#1d1d22"],[-.6,1.2,.8,1.2,1.2,1,"#1d1d22"],[-.4,1.2,1.8,.8,.7,1.8,"#f29a1c"],[-.62,.6,1.2,1.24,.7,.3,"#f4e04d"],[-2.8,1.3,-.8,2,.3,1.4,"#2a2a33"],[.8,1.3,-.8,2,.3,1.4,"#2a2a33"],...eyes(1.8,1.8,.35,"#ffffff")]});
+mob("schildpad",{n:"Mosschildpad",h:3,r:2,hp:14,sp:1.4,where:"oerwoud",parts:[...legs("#4f6b3a",1.6,1.4,.8,1),[-2,.8,-2.2,4,1.6,4.2,"#52722f"],[-1.4,2.4,-1.5,2.8,.8,2.8,"#6c9a3c"],[-.8,1,2,1.6,1.4,1.6,"#8aa560"],...eyes(1.8,3.6,.4)]});
+mob("magmakever",{n:"Magma-Kever",h:3,r:2,hp:12,sp:4,hostile:1,dmg:3,where:"vulkaan",parts:[[-1.6,.8,-2.2,3.2,1.8,4.2,"#3a2320"],[-1.2,2.6,-1.4,.5,.2,2.8,"#ff8a1a",1],[.7,2.6,-1.4,.5,.2,2.8,"#ff8a1a",1],[-1,.9,2,2,1.3,1.2,"#1b1428"],...eyes(1.6,3.2,.5,"#ffd23c",1),[-2.5,0,-1.8,.9,1.1,.6,"#1b1428"],[1.6,0,-1.8,.9,1.1,.6,"#1b1428"],[-2.5,0,-.3,.9,1.1,.6,"#1b1428"],[1.6,0,-.3,.9,1.1,.6,"#1b1428"],[-2.5,0,1.2,.9,1.1,.6,"#1b1428"],[1.6,0,1.2,.9,1.1,.6,"#1b1428"],[-.9,1.6,3.2,.3,.9,.3,"#1b1428"],[.6,1.6,3.2,.3,.9,.3,"#1b1428"]]});
+mob("zombie",{n:"Moeraszombie",h:7,r:1.2,hp:14,sp:4,hostile:1,dmg:3,night:1,where:"gras",parts:[[-1,0,-.5,.9,2.6,1,"#4a3b2c"],[.1,0,-.5,.9,2.6,1,"#4a3b2c"],[-1.2,2.6,-.7,2.4,2.6,1.4,"#7a5a48"],[-1.9,4.2,-.3,.7,.8,2.8,"#8c9a5a"],[1.2,4.2,-.3,.7,.8,2.8,"#8c9a5a"],[-1,5.2,-.9,2,1.8,1.8,"#8c9a5a"],[-1.1,6.8,-1,2.2,.5,2,"#3f5a2a"],...eyes(5.9,.9,.45,"#fff2a0",1)]});
+mob("geraamte",{n:"Geraamte",h:7,r:1,hp:12,sp:4.4,hostile:1,dmg:3,night:1,where:"gras",parts:[[-.8,0,-.2,.4,2.8,.4,"#d8d4c6"],[.4,0,-.2,.4,2.8,.4,"#d8d4c6"],[-.9,2.8,-.4,1.8,.5,.8,"#d8d4c6"],[-.2,3.3,-.2,.4,2,.4,"#bdb8a8"],[-1,3.7,-.4,2,.3,.8,"#d8d4c6"],[-1,4.4,-.4,2,.3,.8,"#d8d4c6"],[-1.3,3,-.2,.3,2.3,.4,"#d8d4c6"],[1,3,-.2,.3,2.3,.4,"#d8d4c6"],[-.9,5.4,-.8,1.8,1.6,1.6,"#e6e2d6"],...eyes(6.1,.8,.4,"#7a2020",1)]});
+mob("spin",{n:"Wolfsspin",h:3,r:2,hp:10,sp:5.5,hostile:1,dmg:2,night:1,hop:1,where:"gras",parts:[[-1.4,1,-2.8,2.8,2,2.8,"#4a3a30"],[-1,1,0,2,1.4,2,"#6a5444"],...eyes(1.8,2,.5,"#9cff5a",1),...[-1.6,-.4,.8,2].flatMap(z=>[[-3.4,1.6,z,2.4,.3,.3,"#2e231c"],[-3.4,0,z,.3,1.8,.3,"#2e231c"],[1,1.6,z,2.4,.3,.3,"#2e231c"],[3.1,0,z,.3,1.8,.3,"#2e231c"]])]});
+mob("knalkikker",{n:"Knalkikker",h:4,r:1.8,hp:10,sp:3.6,hostile:1,boom:1,night:1,hop:1,where:"gras",parts:[[-1.8,.6,-1.6,3.6,2.4,3.2,"#e0662a"],[-2.4,0,-1.6,1,1,2,"#a8441a"],[1.4,0,-1.6,1,1,2,"#a8441a"],[-1.6,0,1.2,.8,.8,1,"#a8441a"],[.8,0,1.2,.8,.8,1,"#a8441a"],[-1.5,3,0,1.2,1.1,1.2,"#f5e9b0"],[.3,3,0,1.2,1.1,1.2,"#f5e9b0"],...eyes(3.3,1.2,.9),[-1.4,1.2,1.6,2.8,.3,.2,"#4a1808"]]});
+mob("vuurkwal",{n:"Vuurkwal",h:6,r:2,hp:12,sp:3,hostile:1,dmg:3,fly:20,parts:[[-2,3,-2,4,2.4,4,"#ff7a2a",1],[-1.4,5.4,-1.4,2.8,.8,2.8,"#ffb43c",1],...[[-1.6,-1.6],[1.1,-1.6],[-1.6,1.1],[1.1,1.1],[-.25,-.25]].map(([x,z])=>[x,0,z,.5,3,.5,"#c2451a",1]),...eyes(4,2,.8,"#2a0a00")]});
+mob("asvarken",{n:"Asbeer",h:5.5,r:2.2,hp:18,sp:4,hostile:1,dmg:4,parts:beast("#4a3236","#5e4044","#2e1f22",6,2,4,[[-1.6,6,3.4,.8,1,.6,"#ff8a1a",1],[.8,6,3.4,.8,1,.6,"#ff8a1a",1]])});
+mob("stelt",{n:"Leegtesteltloper",h:11,r:1.2,hp:20,sp:5,hostile:1,dmg:4,parts:[[-1.2,0,-1.2,.35,7,.35,"#2a2440"],[.85,0,-1.2,.35,7,.35,"#2a2440"],[-.18,0,1,.35,7,.35,"#2a2440"],[-1.3,7,-1.3,2.6,2.2,2.6,"#3b3160"],[-.9,9.2,-.9,1.8,1.6,1.8,"#584a8c"],[-.45,9.5,.9,.9,.9,.2,"#7affd0",1]]});
+mob("slang",{n:"Sterrenslang",h:5,r:4,hp:120,sp:11,hostile:1,dmg:4,fly:34,boss:1,parts:[[-2.5,0,0,5,4,6,"#2e4a8c"],[-1.8,4,3,.8,2,.8,"#ffe27a",1],[1,4,3,.8,2,.8,"#ffe27a",1],...eyes(2.4,6,1.3,"#ffe27a",1),...[1,2,3,4,5,6,7].flatMap(i=>[[-2.2+i*.2,.3+i*.15,-i*4.4,4.4-i*.4,3.4-i*.3,4,i%2?"#3c62b0":"#2e4a8c"],[-.3,3.6-i*.1,-i*4.4+1.6,.6,1,.8,"#ffe27a",1]])]});
+mob("wolkschaap",{n:"Wolkschaap",h:5.5,r:2,hp:8,sp:2,food:2,wool:4,parts:beast("#f4f7ff","#ffd9a0","#c9d4ee",5.4,2.2,4.2)});
+mob("lichtmot",{n:"Lichtmot",h:3,r:1,hp:4,sp:4,fly:16,parts:[[-.4,1,-1,.8,.8,2,"#fff1b0",1],[-3,1.4,-.8,2.6,.2,1.8,"#9fe8ff"],[.4,1.4,-.8,2.6,.2,1.8,"#9fe8ff"],...eyes(1.4,1,.2)]});
+mob("kristalkrab",{n:"Kristalkrab",h:4,r:2.2,hp:14,sp:3,hostile:1,dmg:2,parts:[[-2,1,-1.4,4,1.6,2.8,"#4a3a78"],[-1.2,2.6,-.8,1,1.8,1,"#b78aff",1],[.4,2.6,-.2,.8,1.2,.8,"#6ac8ff",1],[-3.4,.8,1,1.4,1.4,1.8,"#ff8ad0",1],[2,.8,1,1.4,1.4,1.8,"#ff8ad0",1],...legs("#2e2450",1.6,1,1,.6),...eyes(1.8,1.4,.6,"#d8fff6",1)]});
+mob("gloeivleer",{n:"Gloeivleermuis",h:2.5,r:1,hp:4,sp:7,fly:18,parts:[[-.6,.6,-.8,1.2,1.2,1.6,"#2a2048"],[-3,1.3,-.5,2.4,.2,1.2,"#6a4aa8"],[.6,1.3,-.5,2.4,.2,1.2,"#6a4aa8"],...eyes(1.3,.8,.3,"#7affd0",1)]});
+const SPAWN={boven:{gras:["koe","varken","schaap","kip","wolf"],gras_nacht:["zombie","geraamte","spin","knalkikker"],oerwoud:["aap","toekan","schildpad","kip"],vulkaan:["magmakever"]},
+  nether:["vuurkwal","asvarken","magmakever"],einde:["stelt"],hemel:["wolkschaap","lichtmot","kip"],kristal:["kristalkrab","gloeivleer","gloeivleer"]};
+
+/* ---------- staat ---------- */
+const $=s=>document.getElementById(s);
+const pl={x:0,y:SEA+6,z:4,vy:0,yaw:0,pitch:.05,fly:false,ground:false,big:false,hp:20,food:20,sit:null,fallTop:0};
+let mode="creative",playing=false,started=false,keys={},joy=[0,0],tod=.3,spawnPt={x:0,y:SEA+5,z:2},inv={},mobs=[],portalT=0,portalLock=false,mining=null,mineHeld=false,flash=0;
+const EYE=6.4,HW=1.2,PH=7,REACH=36;
+const SAVEKEY="mf2v2";
+function store(){if(!started)return;save.state={mode,tod,inv,hot,sel,dim,p:[pl.x,pl.y,pl.z,pl.yaw,pl.pitch],hp:pl.hp,food:pl.food,spawnPt};try{localStorage.setItem(SAVEKEY,JSON.stringify(save))}catch(e){}}
+function restore(){try{const s=JSON.parse(localStorage.getItem(SAVEKEY));if(s&&s.edits){for(const k of["edits","portals","removed","furn"])Object.assign(save[k],s[k]);save.state=s.state;return true}}catch(e){}return false}
+
+/* ---------- dingen: "b:blok" "f:meubel" "i:voorwerp" "p:portaal" ---------- */
+const ITEMS={vlees:{n:"Eten",c:"#c0573a",eat:5},appel:{n:"Appel",c:"#d0342c",eat:4},zwaard:{n:"Zwaard",c:"#b8c4d0"},aansteker:{n:"Aansteker",c:"#ff8a1a",tool:1},emmer:{n:"Emmer water",c:"#2f6fd0",tool:1},sleutel:{n:"Leegtesleutel",c:"#7affd0",tool:1}};
+const PORTALS={nether:{n:"Netherportaal",frame:["Obsidiaan"],key:"aansteker",blk:"Netherportaal"},einde:{n:"Eindeportaal",frame:["Gepolijste deepslate"],key:"sleutel",blk:"Eindeportaal"},
+  hemel:{n:"Hemelportaal",frame:["Glowstone"],key:"emmer",blk:"Hemelportaal"},kristal:{n:"Kristalportaal",frame:["Glas","Kwartsblok","Gepolijste kwarts"],key:null,blk:"Kristalportaal"}};
+if(!byName["Gepolijste kwarts"]){PORTALS.kristal.frame=["Gepolijste kwarts","Glas"]}
+function itemName(k){const[t,v]=k.split(":");return t=="b"?B[+v].n:t=="f"?FURN[v].n:t=="i"?ITEMS[v].n:"Klaar "+PORTALS[v].n.toLowerCase()}
+const b_=n=>"b:"+id(n);
+let hot=[],sel=0;
+function defaultHot(){return mode=="creative"?[b_("Eik planken"),b_("Steenblokken"),b_("Glas"),"f:stoel","f:tafel","f:bed",b_("Glowstone"),"i:emmer","p:kristal"]:[null,null,null,null,null,null,null,null,null]}
+const count=k=>mode=="creative"?Infinity:inv[k]||0;
+function give(k,n){if(mode=="creative")return;inv[k]=(inv[k]||0)+n;if(!hot.includes(k)){const e=hot.indexOf(null);if(e>=0)hot[e]=k}bar()}
+function take(k,n){if(mode=="creative")return true;if((inv[k]||0)<n)return false;inv[k]-=n;if(!inv[k]){delete inv[k];const i=hot.indexOf(k);if(i>=0)hot[i]=null}bar();return true}
+function icon(k){const c=document.createElement("canvas");c.width=c.height=8;const g=c.getContext("2d");if(!k)return c;const[t,v]=k.split(":");
+  const im=layer=>{const d=g.createImageData(8,8);d.data.set(TILES[layer]);g.putImageData(d,0,0)};
+  if(t=="b")im(B[+v].s);else{c.width=c.height=32;const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+    if(t=="f"){const pts={stoel:[[8,4,4,24],[8,16,16,4],[20,18,4,10]],kruk:[[8,12,16,5],[10,17,3,11],[19,17,3,11]],tafel:[[3,11,26,5],[5,16,4,12],[23,16,4,12]],bed:[[3,14,26,10],[3,8,4,20],[8,12,8,4]],bank:[[3,8,26,10],[2,16,28,8],[5,24,3,4],[24,24,3,4]],kast:[[7,3,18,26]],lamp:[[10,3,12,10],[15,13,2,15],[10,27,12,3]],bureau:[[3,14,26,4],[5,18,8,11],[25,18,3,11],[12,4,12,8]],kist:[[5,10,22,18]]}[v];
+      pts.forEach((p,i)=>r(...p,i?"#8a5c34":"#b07c48"));if(v=="bed")r(16,14,13,8,"#b3342f");if(v=="lamp")r(10,3,12,10,"#ffe28a");if(v=="kist")r(14,15,4,6,"#e8c14a")}
+    else if(t=="i"){if(v=="zwaard"){for(let i=0;i<18;i++)r(24-i,4+i,5,3,"#c8d4e0");r(5,20,11,3,"#7a5a30");r(4,24,5,5,"#5e3d22")}else if(v=="emmer"){r(7,10,18,18,"#b8bec6");r(9,10,14,5,"#2f6fd0")}else if(v=="sleutel"){r(6,8,10,10,"#7affd0");r(9,11,4,4,"#14161c");r(14,14,14,4,"#7affd0");r(23,18,3,6,"#7affd0")}else if(v=="aansteker"){r(10,14,12,15,"#8a9099");r(13,3,6,11,"#ff8a1a")}else r(8,8,16,16,ITEMS[v].c)}
+    else{const pc={nether:["#1b1428","#8a2be2"],einde:["#4d4d52","#101830"],hemel:["#e8b45a","#5fb8ff"],kristal:["#ebe5dd","#ff9ae8"]}[v];r(5,2,22,28,pc[0]);r(10,7,12,23,pc[1])}}
+  return c}
+function bar(){const e=$("bar");e.innerHTML="";hot.forEach((k,i)=>{const d=document.createElement("button");d.className="slot"+(i==sel?" on":"");d.title=k?itemName(k):"Leeg";d.appendChild(icon(k));
+    if(k&&mode=="survival"){const s=document.createElement("b");s.textContent=inv[k]||0;d.appendChild(s)}d.onclick=()=>{sel=i;bar()};e.appendChild(d)});
+  $("name").textContent=(hot[sel]?itemName(hot[sel]):"")+(pl.big?" · groot blok":" · miniblok")}
+function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").hidden=true,3200)}
+
+/* ---------- botsen ---------- */
+const solid=(x,y,z)=>y<0||SOLID[get(x,y,z)]==1;
+function nearFurn(x,z){const out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const c=worlds[dim].get(((x>>4)+a)+","+((z>>4)+b));if(c)out.push(...c.furn)}return out}
+function hits(x,y,z,hw,h){for(let i=Math.floor(x-hw);i<=Math.floor(x+hw-1e-6);i++)for(let j=Math.floor(y);j<=Math.floor(y+h-1e-6);j++)for(let k=Math.floor(z-hw);k<=Math.floor(z+hw-1e-6);k++)if(solid(i,j,k))return true;return false}
+function hitsAll(x,y,z){if(hits(x,y,z,HW,PH))return true;for(const f of nearFurn(Math.floor(x),Math.floor(z)))for(const b of furnBoxes(f))if(x+HW>b[0]&&x-HW<b[3]&&y+PH>b[1]&&y<b[4]-1e-6&&z+HW>b[2]&&z-HW<b[5])return true;return false}
+function loadAround(x,z,r){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)ensure(Math.floor(x)+a*16,Math.floor(z)+b*16)}
+/* zoek een plek om te staan in de buurt */
+function safeSpot(x0,z0,prefY,any){loadAround(x0,z0,2);for(let r=0;r<28;r+=2)for(let dx=-r;dx<=r;dx+=2)for(let dz=-r;dz<=r;dz+=2){const x=x0+dx+.5,z=z0+dz+.5,X=Math.floor(x),Z=Math.floor(z);
+  const ys=[];for(let y=3;y<H-9;y++)if((any||Math.abs(y-prefY)<32)&&solid(X,y-1,Z)&&!hits(x,y,z,2,PH+2)&&B[get(X,y,Z)].n!="Lava"&&B[get(X,y-1,Z)].n!="Magmasteen")ys.push(y);
+  if(ys.length){ys.sort((a,b)=>Math.abs(a-prefY)-Math.abs(b-prefY));return{x,y:ys[0],z}}}return any?null:safeSpot(x0,z0,prefY,true)}
+function place_(p){pl.x=p.x;pl.y=p.y;pl.z=p.z;pl.vy=0;pl.fallTop=p.y;pl.sit=null}
+
+/* ---------- richten ---------- */
+const dir=()=>[-Math.sin(pl.yaw)*Math.cos(pl.pitch),Math.sin(pl.pitch),-Math.cos(pl.yaw)*Math.cos(pl.pitch)];
+const eyePos=()=>[pl.x,pl.y+(pl.sit?pl.sit.eye:EYE),pl.z];
+function rayBox(o,d,b){let t0=0,t1=1e9;for(let i=0;i<3;i++){const a=(b[i]-o[i])/(d[i]||1e-9),c=(b[i+3]-o[i])/(d[i]||1e-9);t0=Math.max(t0,Math.min(a,c));t1=Math.min(t1,Math.max(a,c))}return t1>=t0?t0:null}
+function ray(){const d=dir(),e=eyePos();let p=e.map(Math.floor),prev=null,hit={t:REACH};
+  const st=d.map(Math.sign),td=d.map(v=>Math.abs(1/v)),tm=d.map((v,i)=>v>0?(p[i]+1-e[i])*td[i]:(e[i]-p[i])*td[i]);let t=0;
+  while(t<REACH){const v=get(...p);if(v&&!/Water|straal|portaal|Lava/.test(B[v].n)){hit={t,type:"b",p,prev,v};break}prev=p.slice();const i=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2);t=tm[i];p=p.slice();p[i]+=st[i];tm[i]+=td[i]}
+  for(const f of nearFurn(Math.floor(e[0]+d[0]*8),Math.floor(e[2]+d[2]*8)))for(const b of furnBoxes(f)){const q=rayBox(e,d,b);if(q!=null&&q<hit.t)hit={t:q,type:"f",f,at:b}}
+  for(const m of mobs){const o=M[m.k],q=rayBox(e,d,[m.x-o.r,m.y,m.z-o.r,m.x+o.r,m.y+o.h,m.z+o.r]);if(q!=null&&q<hit.t&&q<24)hit={t:q,type:"m",m}}
+  return hit.type?hit:null}
+
+/* ---------- breken, plaatsen, gebruiken ---------- */
+function group(p){const n=pl.big?4:1,o=pl.big?p.map(v=>v&~3):p,out=[];for(let x=0;x<n;x++)for(let y=0;y<n;y++)for(let z=0;z<n;z++)out.push([o[0]+x,o[1]+y,o[2]+z]);return out}
+function mineTime(v){const n=B[v].n;if(n=="Bodemsteen")return 1e9;const t=/blad|Zand|Aarde|Gras|Grind|wol|As$|Liaan|Mos|Klei|Sneeuw|glas|Glas/i.test(n)?.3:/stam|planken|hyfen|houtblok/.test(n)?.6:/blok$|Obsidiaan/.test(n)?1.4:.9;return pl.big?t*1.8:t}
+function falls(x,z){const c=ensure(x,z);let gap=0;for(let y=1;y<c.top;y++){const v=get(x,y,z);if(!v||B[v].n=="Water"){if(!gap)gap=y}else if(B[v].fall&&gap){setBlock(x,gap,z,v);setBlock(x,y,z,0);gap++}else gap=0}}
+function boom(c,r,fromMob){const cols=new Set();for(let x=-r;x<=r;x++)for(let y=-r;y<=r;y++)for(let z=-r;z<=r;z++)if(x*x+y*y+z*z<=r*r){const q=[c[0]+x,c[1]+y,c[2]+z],v=get(...q);if(v&&B[v].n!="Bodemsteen"&&!B[v].portal){setBlock(...q,0);cols.add(q[0]+","+q[2])}}
+  cols.forEach(s=>falls(...s.split(",").map(Number)));const d=Math.hypot(pl.x-c[0],pl.y+3-c[1],pl.z-c[2]);if(d<r*2)hurt(Math.round((1-d/(r*2))*14),"de ontploffing");beams()}
+function breakBlock(h){const cols=new Set();if(B[h.v].n=="TNT"){setBlock(...h.p,0);boom(h.p,8);return}
+  const got={};for(const q of group(h.p)){const v=get(...q);if(!v||B[v].n=="Bodemsteen"||B[v].n=="Water"||B[v].n=="Lava")continue;setBlock(...q,0);got[v]=(got[v]||0)+1;cols.add(q[0]+","+q[2])}
+  for(const v in got){let k="b:"+v;const n=B[v].n;if(n=="Grasblok"||n=="Wolkgras")k=b_("Aarde");if(B[v].portal||n=="Lichtstraal")continue;give(k,got[v]);if(/bladeren/.test(n)&&Math.random()<got[v]*.02)give("i:appel",1)}
+  cols.forEach(s=>falls(...s.split(",").map(Number)));beams()}
+function breakNow(h){if(h.type=="f"){const f=h.f,c=ensure(f.x,f.z);c.furn=c.furn.filter(g=>g!==f);const i=save.furn[dim].indexOf(f);if(i>=0)save.furn[dim].splice(i,1);else save.removed[dim][f.key]=1;give("f:"+f.t,1);if(pl.sit&&pl.sit.f===f)stand()}else if(h.type=="b")breakBlock(h);store()}
+function attack(){const h=ray();if(!h)return false;
+  if(h.type=="m"){const m=h.m,o=M[m.k];m.hp-=hot[sel]=="i:zwaard"?8:3;m.hurt=.25;const a=Math.atan2(m.x-pl.x,m.z-pl.z);if(!o.boss){m.x+=Math.sin(a)*1.5;m.z+=Math.cos(a)*1.5}m.angry=1;
+    if(m.hp<=0){mobs.splice(mobs.indexOf(m),1);if(o.food)give("i:vlees",o.food);if(o.wool)give(b_("Witte wol"),o.wool*4);if(o.boss){toast("Je hebt de Sterrenslang verslagen!");give(b_("Diamantblok"),64);save.boss=1}else if(mode=="survival"&&o.hostile)give(b_("Steenkoolblok"),2)}return true}
+  if(mode=="creative")breakNow(h);else mining={h,t:0};return true}
+function facingRot(){const d=dir();return Math.abs(d[0])>Math.abs(d[2])?(d[0]>0?3:1):(d[2]>0?2:0)}
+function placeFurn(t,h){if(!h||h.type!="b"||!h.prev)return false;const rot=facingRot(),[w,d]=furnExt({t,rot}),p=h.prev;
+  const f={t,rot,x:p[0]-(w>>1),y:p[1],z:p[2]-(d>>1),key:"u"+Date.now()+Math.random()};
+  while(f.y<H-10&&furnBoxes(f).some(b=>{for(let x=Math.floor(b[0]);x<b[3];x++)for(let y=Math.floor(b[1]);y<b[4];y++)for(let z=Math.floor(b[2]);z<b[5];z++)if(solid(x,y,z))return true}))f.y++;
+  if(f.y>p[1]+2){toast("Hier is te weinig plaats voor "+FURN[t].n.toLowerCase());return false}
+  ensure(f.x,f.z).furn.push(f);save.furn[dim].push(f);if(hitsAll(pl.x,pl.y,pl.z)){ensure(f.x,f.z).furn.pop();save.furn[dim].pop();toast("Ga eerst een stap achteruit");return false}return true}
+function sit(f){const F=FURN[f.t],[w,d]=furnExt(f);const fx=[0,1,0,-1][f.rot],fz=[1,0,-1,0][f.rot];
+  pl.sit={f,eye:5.4,back:[pl.x,pl.y,pl.z]};pl.x=f.x+w/2;pl.z=f.z+d/2;pl.y=f.y+F.sit-1.8;pl.yaw=Math.atan2(-fx,-fz);pl.pitch=-.12;pl.fly=false;toast("Je zit. Spring of shift om recht te staan")}
+function stand(){if(!pl.sit)return;const b=pl.sit.back;pl.sit=null;pl.x=b[0];pl.y=b[1];pl.z=b[2];pl.vy=0;pl.fallTop=pl.y}
+function use(){if(pl.sit){stand();return}const h=ray(),k=hot[sel];
+  if(h&&h.type=="f"){const F=FURN[h.f.t];if(F.sit){sit(h.f);return}if(F.bed){spawnPt={x:pl.x,y:pl.y,z:pl.z,dim};if(dim!="boven"){toast("Slapen kan alleen in de bovenwereld");return}tod=.27;pl.hp=20;mobs=mobs.filter(m=>!M[m.k].night);toast("Je hebt geslapen. Hier kom je voortaan terug");store();return}}
+  if(h&&h.type=="b"&&B[h.v].n=="Spiegelblok"&&!(k&&k.startsWith("b:")&&keys.ShiftLeft)){mirrors.turn(h.p);return}
+  if(!k)return;const[t,v]=k.split(":");
+  if(t=="i"){const it=ITEMS[v];if(it.eat){if(pl.food>=20&&pl.hp>=20)return toast("Je hebt geen honger");if(take(k,1)){pl.food=Math.min(20,pl.food+it.eat);toast("Lekker")}}
+    else if(it.tool){const pk=Object.keys(PORTALS).find(p=>PORTALS[p].key==v);if(!igniteAlong(pk)){if(v=="emmer"&&h&&h.type=="b"&&h.prev&&!get(...h.prev)){setBlock(...h.prev,id("Water"));beams()}else toast("Geen gesloten frame van "+PORTALS[pk].frame[0].toLowerCase()+" (binnenin minstens 3 breed en 8 hoog)")}}return}
+  if(!h||count(k)<1)return;
+  if(t=="f"){if(placeFurn(v,h))take(k,1)}
+  else if(t=="p"){if(h.type=="b"&&h.prev)readyPortal(v,h.prev)}
+  else if(t=="b"&&h.type=="b"&&h.prev){const bid=+v,cols=new Set();let n=0;
+    for(const q of group(h.prev)){const c=get(...q);if(c&&!/Water|Lava|straal/.test(B[c].n))continue;const[x,y,z]=q;
+      if(SOLID[bid]&&x+1>pl.x-HW&&x<pl.x+HW&&z+1>pl.z-HW&&z<pl.z+HW&&y+1>pl.y&&y<pl.y+PH)continue;if(count(k)-n<1)break;setBlock(x,y,z,bid);n++;cols.add(x+","+z)}
+    if(n){take(k,n);if(B[bid].n=="Lichtprisma")mirrors.addPrism(group(h.prev));if(B[bid].n=="Spiegelblok")mirrors.addMirror(group(h.prev));cols.forEach(s=>falls(...s.split(",").map(Number)));beams()}}
+  store()}
+
+/* ---------- licht: prisma's en spiegels ---------- */
+const DV={"+x":[1,0,0],"-x":[-1,0,0],"+z":[0,0,1],"-z":[0,0,-1],"+y":[0,1,0],"-y":[0,-1,0]};
+const mirrors={
+  data(){save.opt||(save.opt={});return save.opt[dim]||(save.opt[dim]={prisms:[],mirr:[],beam:[]})},
+  lookDir(){const d=dir();let i=0;for(let j=1;j<3;j++)if(Math.abs(d[j])>Math.abs(d[i]))i=j;return(d[i]>0?"+":"-")+"xyz"[i]},
+  addPrism(cells){this.data().prisms.push({c:cells,d:this.lookDir()})},
+  addMirror(cells){this.data().mirr.push({c:cells,o:0})},
+  turn(p){const m=this.data().mirr.find(m=>m.c.some(q=>q[0]==p[0]&&q[1]==p[1]&&q[2]==p[2]));if(m){m.o^=1;toast("Spiegel gedraaid");beams();store()}}};
+function beams(){
+  const D=mirrors.data(),beam=id("Lichtstraal"),PR=id("Lichtprisma"),MR=id("Spiegelblok"),GL=id("Glas");
+  for(const q of D.beam)if(get(...q)==beam)setBlock(...q,0);D.beam=[];
+  D.prisms=D.prisms.filter(p=>p.c.some(q=>(ensure(q[0],q[2]),get(...q)==PR)));
+  for(const pr of D.prisms){ /* een straal vanuit het midden van het prisma */
+    let d=DV[pr.d],p=pr.c[Math.floor(pr.c.length/2)+(pr.c.length>1?5:0)]||pr.c[0];p=p.slice();let hitPortal=false;
+    for(let n=0;n<120;n++){p=[p[0]+d[0],p[1]+d[1],p[2]+d[2]];if(p[1]<1||p[1]>=H)break;ensure(p[0],p[2]);const v=get(...p);
+      if(v==PR)continue;
+      if(v==MR){const m=D.mirr.find(m=>m.c.some(q=>q[0]==p[0]&&q[1]==p[1]&&q[2]==p[2]));const s=m&&m.o?-1:1;if(d[1])d=[s,0,0];else d=[s*d[2],0,s*d[0]];continue}
+      if(v==0){if(ignite("kristal",p)){hitPortal=true;break}setBlock(...p,beam);D.beam.push(p);continue}
+      if(v==beam||v==GL||B[v].portal)continue;break}
+    if(hitPortal)continue}
+}
+/* ---------- portalen ---------- */
+function frameRegion(kind,start,axis){const F=new Set(PORTALS[kind].frame.filter(n=>n in byName).map(id)),beam=id("Lichtstraal"),seen=new Set(),out=[],stack=[start];
+  while(stack.length){const p=stack.pop(),k=p.join();if(seen.has(k))continue;seen.add(k);const v=get(...p);
+    if(F.has(v))continue;if(v&&v!=beam&&!(kind=="hemel"&&B[v].n=="Water"))return null;if(out.length>600)return null;out.push(p);
+    stack.push([p[0]+(axis==0),p[1],p[2]+(axis==2)],[p[0]-(axis==0),p[1],p[2]-(axis==2)],[p[0],p[1]+1,p[2]],[p[0],p[1]-1,p[2]])}
+  const span=i=>Math.max(...out.map(p=>p[i]))-Math.min(...out.map(p=>p[i]))+1;return out.length&&span(axis)>=3&&span(1)>=8?out:null}
+function ignite(kind,start){if(!kind)return false;for(const axis of[0,2]){const r=frameRegion(kind,start,axis);if(r){const b=id(PORTALS[kind].blk);r.forEach(p=>setBlock(...p,b));
+      const x=r.reduce((s,p)=>s+p[0],0)/r.length,z=r.reduce((s,p)=>s+p[2],0)/r.length;save.portals[dim].push({kind,x:Math.round(x),y:Math.min(...r.map(p=>p[1])),z:Math.round(z)});portalLock=true;toast(PORTALS[kind].n+" staat aan. Stap erin");store();return true}}return false}
+function igniteAlong(kind){const d=dir(),e=eyePos();let last="";for(let t=2;t<REACH;t+=.5){const p=d.map((v,i)=>Math.floor(e[i]+v*t)),v=get(...p),k=p.join();if(k==last)continue;last=k;if(v&&B[v].n!="Water"){if(PORTALS[kind].frame.includes(B[v].n))continue;return false}if(ignite(kind,p))return true}return false}
+function buildPortal(kind,cx,y,cz){ /* binnenmaat 6 x 10, in het x-y vlak */
+  const fr=id(PORTALS[kind].frame[0]in byName?PORTALS[kind].frame[0]:PORTALS[kind].frame[1]),pb=id(PORTALS[kind].blk);
+  for(let x=-5;x<5;x++)for(let j=-2;j<12;j++){const inside=x>=-3&&x<3&&j>=0&&j<10,edge=!inside;for(let z=0;z<2;z++)setBlock(cx+x,y+j,cz+z,edge?fr:pb)}
+  save.portals[dim].push({kind,x:cx,y,z:cz})}
+function readyPortal(kind,p){buildPortal(kind,p[0],p[1]+2,p[2]);for(let x=-5;x<5;x++)for(let z=-5;z<7;z++)if(z<0||z>1)setBlock(p[0]+x,p[1]+1,p[2]+z,id(PORTALS[kind].frame[0]in byName?PORTALS[kind].frame[0]:"Glas"));portalLock=true;toast("Portaal gebouwd. Loop erin");beams()}
+const HOME={boven:[0,4,SEA+5],nether:[0,0,45],einde:[60,0,54],hemel:[0,0,62],kristal:[0,0,KF+1]};
+function clearWorld(){for(const c of worlds[dim].values())dropMesh(c);worlds[dim].clear()}
+function travel(to,kind){
+  clearWorld();dim=to;mobs=[];pl.sit=null;
+  const[hx,hz,hy]=HOME[to];let target=save.portals[to].find(p=>p.kind==kind)||null;
+  if(to=="boven"&&target==null){place_(safeSpot(spawnPt.dim&&spawnPt.dim!="boven"?0:Math.floor(spawnPt.x),Math.floor(spawnPt.z),spawnPt.y)||{x:0,y:H-9,z:4})}
+  else if(target){loadAround(target.x,target.z,1);place_({x:target.x+.5,y:target.y,z:target.z+5});if(hitsAll(pl.x,pl.y,pl.z))place_(safeSpot(target.x,target.z+6,target.y)||{x:target.x,y:target.y,z:target.z+5})}
+  else{const s=safeSpot(hx,hz,hy)||{x:hx+.5,y:hy,z:hz+.5};place_(s);
+    if(kind){const X=Math.floor(s.x),Z=Math.floor(s.z)-8,y=Math.floor(s.y);loadAround(X,Z,1);
+      for(let x=-7;x<8;x++)for(let z=-3;z<13;z++){setBlock(X+x,y-1,Z+z,id("Steenblokken"));for(let j=0;j<12;j++)setBlock(X+x,y+j,Z+z,0)}
+      buildPortal(kind,X,y+2,Z);for(let x=-3;x<3;x++){setBlock(X+x,y,Z+2,id("Steenblokken"));setBlock(X+x,y,Z,id("Steenblokken"));setBlock(X+x,y,Z+1,id("Steenblokken"));setBlock(X+x,y+1,Z+2,id("Steenblokken"))}
+      place_({x:X+.5,y,z:Z+8.5})}}
+  pl.yaw=0;pl.pitch=.05;portalLock=true;toast(DIMS[to]);store()}
+
+/* ---------- schade ---------- */
+function hurt(n,why){if(mode=="creative"||n<=0)return;pl.hp-=n;flash=.35;if(pl.hp<=0){stand();pl.hp=20;pl.food=20;toast("Je ging dood door "+why+". Je houdt je spullen");
+    if(dim!="boven"||spawnPt.dim&&spawnPt.dim!="boven"){clearWorld();dim="boven";mobs=[];const bad=spawnPt.dim&&spawnPt.dim!="boven";if(bad)spawnPt={x:0,y:SEA+5,z:2}}
+    place_(safeSpot(Math.floor(spawnPt.x),Math.floor(spawnPt.z),spawnPt.y)||{x:0,y:H-9,z:4});mobs=mobs.filter(m=>Math.hypot(m.x-pl.x,m.z-pl.z)>50)}}
+
+/* ---------- wezens ---------- */
+const isNight=()=>tod>.78||tod<.2;
+function newMob(k,x,y,z){const m={k,x,y,z,a:Math.random()*7,t:0,hp:M[k].hp,vy:0,hurt:0,fuse:0,cd:0};mobs.push(m);return m}
+function spawnMobs(){
+  mobs=mobs.filter(m=>M[m.k].boss||Math.hypot(m.x-pl.x,m.z-pl.z)<130);
+  if(dim=="einde"&&!save.boss&&!mobs.some(m=>m.k=="slang")&&Math.hypot(pl.x,pl.z)<200)newMob("slang",0,100,0);
+  if(mobs.length>=22)return;
+  for(let n=0;n<8;n++){const a=Math.random()*7,d=22+Math.random()*60,x=Math.floor(pl.x+Math.cos(a)*d),z=Math.floor(pl.z+Math.sin(a)*d);if(!chunkAt(x,z))continue;
+    let list;if(dim=="boven"){if(volc(x,z).f>.6)list=SPAWN.boven.vulkaan;else if(isJungle(x,z))list=SPAWN.boven.oerwoud;else list=isNight()&&!inVillage(x,z)&&Math.random()<.8?SPAWN.boven.gras_nacht:SPAWN.boven.gras}else list=SPAWN[dim];
+    const k=list[Math.random()*list.length|0],o=M[k];let y=Math.floor(Math.min(H-12,pl.y+30));while(y>2&&!solid(x,y-1,z))y--;
+    if(y<=2){if(!o.fly)continue;y=Math.floor(pl.y)}if(o.fly)y+=o.fly*(.4+Math.random()*.6);
+    if(hits(x+.5,y,z+.5,o.r,o.h)||!o.fly&&B[get(x,y-1,z)].n=="Water")continue;newMob(k,x+.5,y,z+.5);return}}
+function moveMobs(dt){
+  for(const m of[...mobs]){const o=M[m.k],dx=pl.x-m.x,dz=pl.z-m.z,dist=Math.hypot(dx,dz),dy=pl.y-m.y;m.hurt-=dt;m.cd-=dt;m.t-=dt;
+    const chase=o.hostile&&mode=="survival"&&dist<(o.boss?150:48)&&(Math.abs(dy)<24||o.fly);
+    if(chase)m.a=Math.atan2(dx,dz);else if(m.t<0){m.t=1+Math.random()*3;m.a+=(Math.random()-.5)*3;m.idle=Math.random()<.3}
+    let sp=(chase?o.sp:o.sp*.6)*(m.idle&&!chase?0:1);
+    if(o.boss){const phase=performance.now()/1000;if(!chase||phase%14<9){const tx=Math.cos(phase*.22)*80,tz=Math.sin(phase*.22)*80;m.a=Math.atan2(tx-m.x,tz-m.z);m.y+=(92-m.y)*dt}else m.y+=clamp(pl.y+2-m.y,-14,14)*dt;sp=o.sp*(chase?1.4:1)}
+    if(o.boom&&chase&&dist<7&&Math.abs(dy)<8){m.fuse+=dt;sp=0;if(m.fuse>1.6){mobs.splice(mobs.indexOf(m),1);boom([Math.floor(m.x),Math.floor(m.y)+1,Math.floor(m.z)],6,true);continue}}else m.fuse=Math.max(0,m.fuse-dt);
+    const nx=m.x+Math.sin(m.a)*sp*dt,nz=m.z+Math.cos(m.a)*sp*dt;if(!chunkAt(Math.floor(nx),Math.floor(nz))){m.a+=3.14;continue}
+    if(o.boss){m.x=nx;m.z=nz}
+    else if(o.fly){const ty=chase?pl.y+2:m.y+Math.sin(performance.now()/900+m.x)*3*dt*10;if(!hits(nx,m.y,nz,o.r*.8,o.h)){m.x=nx;m.z=nz}else{m.a+=2.4;m.y+=4*dt}const yy=m.y+clamp(ty-m.y,-5,5)*dt;if(!hits(m.x,yy,m.z,o.r*.8,o.h))m.y=yy}
+    else{if(!hits(nx,m.y,nz,o.r*.7,o.h)){if(chase||solid(Math.floor(nx),Math.floor(m.y)-1,Math.floor(nz))||solid(Math.floor(nx),Math.floor(m.y)-4,Math.floor(nz))){m.x=nx;m.z=nz}else m.a+=2.2}
+      else{let up=false;for(let u=1;u<=4&&sp;u++)if(!hits(nx,Math.floor(m.y)+u,nz,o.r*.7,o.h)){m.y=Math.floor(m.y)+u;m.x=nx;m.z=nz;up=true;break}if(!up)m.a+=2.2}
+      m.vy=Math.max(m.vy-60*dt,-40);if(o.hop&&sp&&m.vy<=0&&!hits(m.x,m.y,m.z,o.r*.7,o.h)&&solid(Math.floor(m.x),Math.floor(m.y-.2),Math.floor(m.z)))m.vy=12;
+      let ny=m.y+m.vy*dt;if(hits(m.x,ny,m.z,o.r*.7,o.h)){if(m.vy<0)ny=Math.floor(ny)+1;else ny=m.y;m.vy=0}m.y=ny;if(m.y<-20){mobs.splice(mobs.indexOf(m),1);continue}}
+    const reach=o.boss?7:o.r+2;if(chase&&!o.boom&&m.cd<=0&&dist<reach&&dy<o.h+1&&dy>-PH){m.cd=1.3;hurt(o.dmg,"een "+o.n)}
+  }}
+
+/* ---------- bewegen ---------- */
+const lock=()=>{try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+function step(dt){
+  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy[1],s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy[0];
+  if(mode=="survival"){tod=(tod+dt/600)%1;if((pl.hunger=(pl.hunger||0)+dt*((f||s)?1.6:1))>24){pl.hunger=0;if(pl.food>0)pl.food--;else hurt(1,"de honger")}
+    if(pl.food>13&&pl.hp<20&&(pl.regen=(pl.regen||0)+dt)>2.5){pl.regen=0;pl.hp++}pl.fly=false}
+  if(pl.sit){if(keys.Space||keys.ShiftLeft||Math.hypot(joy[0],joy[1])>.6)stand();return}
+  const here=B[get(Math.floor(pl.x),Math.floor(pl.y+2),Math.floor(pl.z))],wet=here.n=="Water",vine=here.n=="Liaan";
+  const len=Math.max(1,Math.hypot(f,s));f/=len;s/=len;const sp=(pl.fly?36:wet?9:18)*dt;
+  const dx=(-Math.sin(pl.yaw)*f+Math.cos(pl.yaw)*s)*sp,dz=(-Math.cos(pl.yaw)*f-Math.sin(pl.yaw)*s)*sp;
+  for(const[ax,d]of[["x",dx],["z",dz]]){const o=pl[ax];pl[ax]+=d;if(hitsAll(pl.x,pl.y,pl.z)){let ok=false;if(pl.ground||wet)for(let u=1;u<=3;u++){const y=Math.floor(pl.y)+u;if(!hitsAll(pl.x,y,pl.z)){pl.y=y;pl.fallTop=y;ok=true;break}}if(!ok)pl[ax]=o}}
+  if(pl.fly)pl.vy=((keys.Space?1:0)-(keys.ShiftLeft?1:0))*30;
+  else if(wet||vine)pl.vy=keys.Space?10:Math.max(pl.vy-30*dt,-6);
+  else{pl.vy=Math.max(pl.vy-70*dt,-60);if(keys.Space&&pl.ground)pl.vy=26}
+  pl.ground=false;let left=pl.vy*dt;
+  while(left){const s2=Math.sign(left)*Math.min(.4,Math.abs(left));const oy=pl.y;pl.y+=s2;if(hitsAll(pl.x,pl.y,pl.z)){if(s2<0){const fy=Math.floor(pl.y)+1;pl.y=hitsAll(pl.x,fy,pl.z)?oy:fy;pl.ground=true}else pl.y=oy;pl.vy=0;break}left-=s2}
+  if(pl.fly||wet||vine)pl.fallTop=pl.y;else if(pl.ground){const fall=pl.fallTop-pl.y;if(fall>16&&dim!="hemel")hurt(Math.floor((fall-16)/3),"het vallen");pl.fallTop=pl.y}else pl.fallTop=Math.max(pl.fallTop,pl.y);
+  const under=B[get(Math.floor(pl.x),Math.floor(pl.y-.1),Math.floor(pl.z))].n;
+  if(here.n=="Lava"||under=="Lava"&&!pl.fly||B[get(Math.floor(pl.x),Math.floor(pl.y+.1),Math.floor(pl.z))].n=="Lava"){if(mode=="survival"){if((pl.burn=(pl.burn||0)-dt)<=0){pl.burn=.5;hurt(4,"de lava")}}pl.vy=keys.Space?14:Math.max(pl.vy,-4)}
+  if(pl.y<-40){if(dim=="hemel"){clearWorld();dim="boven";mobs=[];place_(safeSpot(0,4,SEA+5));pl.y=H-12;pl.fly=mode=="creative";pl.fallTop=pl.y;toast("Je viel uit de hemel");if(mode=="survival"){place_(safeSpot(0,4,SEA+5))}}
+    else if(mode=="survival")hurt(99,"de leegte");else travel(dim)}
+  /* portaal */
+  let inP=null;for(const h of[1,4])for(const[a,b]of[[0,0],[1,0],[-1,0]]){const v=B[get(Math.floor(pl.x+a*.6),Math.floor(pl.y+h),Math.floor(pl.z+b))];if(v.portal)inP=v.portal}
+  if(!inP){portalLock=false;portalT=0}else if(!portalLock){portalT+=dt;if(portalT>.8){portalT=0;travel(dim==inP?"boven":inP,inP)}}
+}
+
+/* ---------- menu, maken, bediening ---------- */
+const RECIPES=[
+ {out:"b:planks",n:16,cost:{log:4}},{out:"b:Glas",n:8,cost:{sand:8}},{out:"b:Gepolijste deepslate",n:16,cost:{deep:16}},{out:"b:Gepolijste kwarts",n:16,cost:{quartz:16}},
+ {out:"b:Obsidiaan",n:16,cost:{lava:16}},{out:"b:Glowstone",n:16,cost:{planks:8,coal:8}},{out:"b:Lichtprisma",n:8,cost:{glass:8,quartz:8}},{out:"b:Spiegelblok",n:8,cost:{glass:8,iron:4}},
+ {out:"b:Zeelantaarn",n:4,cost:{glass:4,coal:4}},{out:"b:TNT",n:4,cost:{sand:8,coal:8}},
+ {out:"i:zwaard",n:1,cost:{planks:8,iron:8}},{out:"i:aansteker",n:1,cost:{iron:4,coal:4}},{out:"i:emmer",n:1,cost:{iron:12}},{out:"i:sleutel",n:1,cost:{diamond:4,iron:8}},
+ ...Object.keys(FURN).map(k=>({out:"f:"+k,n:1,cost:FURN[k].cost}))];
+const GROUP={log:/(boomstam|stam|Bamboe blok)$/,planks:/planken$/,wool:/ wol$/,coal:/^Steenkoolblok$/,iron:/^(Blok ruw ijzer|IJzerblok)$/,sand:/Zand$|^Zand$|^Rood zand$/,glass:/^Glas$/,quartz:/kwarts/i,diamond:/^Diamantblok$/,deep:/deepslate|^Steen$|^Keisteen$/i,lava:/^Vulkaanrots$|^Netherrots$/};
+const GNAME={log:"boomstam",planks:"planken",wool:"wol",coal:"steenkool",iron:"ijzer",sand:"zand",glass:"glas",quartz:"kwarts",diamond:"diamant",deep:"steen of deepslate",lava:"vulkaan- of netherrots"};
+const stock=g=>Object.keys(inv).filter(k=>k[0]=="b"&&GROUP[g].test(B[+k.slice(2)].n));
+const have=g=>stock(g).reduce((s,k)=>s+inv[k],0);
+function craft(r){for(const g in r.cost)if(have(g)<r.cost[g])return toast("Te weinig "+GNAME[g]);
+  let out=r.out;if(out=="b:planks"){const n=B[+stock("log")[0].slice(2)].n;const w=Object.keys(byName).filter(x=>x.endsWith("planken")).find(x=>n.toLowerCase().includes(x.replace(" planken","").toLowerCase()));out=b_(w||"Eik planken")}else if(out[0]=="b")out=b_(out.slice(2));
+  for(const g in r.cost){let need=r.cost[g];for(const k of stock(g)){const t=Math.min(need,inv[k]);take(k,t);need-=t;if(!need)break}}
+  give(out,r.n);toast(itemName(out)+" gemaakt");fill();store()}
+const cats=[...new Set(B.slice(1).filter(b=>!b.hidden).map(b=>b.cat))];
+function catOptions(){const list=mode=="creative"?["Meubels","Spullen en portalen",...cats]:["Rugzak","Maken"];$("cat").innerHTML=list.map(c=>"<option>"+c+"</option>").join("")}
+function fill(){const q=$("q").value.toLowerCase(),c=$("cat").value,g=$("grid");g.innerHTML="";g.className=c=="Maken"?"list":"";
+  const add=k=>{if(!itemName(k).toLowerCase().includes(q))return;const d=document.createElement("button");d.className="it";d.title=itemName(k);d.appendChild(icon(k));
+    if(mode=="survival"){const s=document.createElement("b");s.textContent=inv[k];d.appendChild(s)}d.onclick=()=>{const j=hot.indexOf(k);if(j>=0&&mode=="survival")hot[j]=hot[sel];hot[sel]=k;bar();menu(false)};g.appendChild(d)};
+  if(c=="Meubels")Object.keys(FURN).forEach(k=>add("f:"+k));
+  else if(c=="Spullen en portalen"){Object.keys(ITEMS).forEach(k=>add("i:"+k));Object.keys(PORTALS).forEach(k=>add("p:"+k))}
+  else if(c=="Rugzak"){Object.keys(inv).forEach(add);if(!Object.keys(inv).length)g.textContent="Je rugzak is nog leeg. Hak een boom om."}
+  else if(c=="Maken")RECIPES.forEach(r=>{const nm=r.out=="b:planks"?"Planken":r.out[0]=="b"?r.out.slice(2):itemName(r.out);if(!nm.toLowerCase().includes(q))return;const ok=Object.keys(r.cost).every(k=>have(k)>=r.cost[k]);
+      const d=document.createElement("button");d.className="rec"+(ok?"":" no");d.textContent=r.n+" × "+nm+"  ·  "+Object.entries(r.cost).map(([k,v])=>v+" "+GNAME[k]).join(", ");d.onclick=()=>craft(r);g.appendChild(d)});
+  else B.forEach((b,i)=>{if(i&&!b.hidden&&b.cat==c)add("b:"+i)});
+  if(q&&mode=="creative"){g.innerHTML="";Object.keys(FURN).forEach(k=>add("f:"+k));Object.keys(ITEMS).forEach(k=>add("i:"+k));B.forEach((b,i)=>{if(i&&!b.hidden)add("b:"+i)})}}
+function menu(on,which){const el=which||"inv";for(const i of["inv","travel"])$(i).hidden=true;$(el).hidden=!on;playing=!on;keys={};mineHeld=false;mining=null;joy=[0,0];
+  if(on){if(el=="inv"){catOptions();$("q").value="";fill()}document.exitPointerLock&&document.exitPointerLock()}else if(!touchUI)lock()}
+$("q").oninput=fill;$("cat").onchange=fill;$("close").onclick=()=>menu(false);$("tclose").onclick=()=>menu(false,"travel");
+for(const[n,fn]of[["Dorp",()=>goto("boven",0,4)],["Oerwoud",()=>goto("boven",-175,20)],["Vulkaan",()=>goto("boven",160,0)],["Nether",()=>goto("nether")],["Het Einde",()=>goto("einde")],["Hemeleilanden",()=>goto("hemel")],["De Kristalspiegel",()=>goto("kristal")]]){
+  const b=document.createElement("button");b.textContent=n;b.onclick=()=>{menu(false,"travel");fn()};$("places").appendChild(b)}
+function goto(to,x,z){clearWorld();dim=to;mobs=[];const[hx,hz,hy]=HOME[to];const X=x??hx,Z=z??hz;place_(safeSpot(X,Z,hy)||{x:X,y:80,z:Z});pl.yaw=to=="boven"&&X<-100?Math.PI/2:to=="boven"&&X>100?-Math.PI/2:0;pl.pitch=to=="boven"&&X!=0?.2:.05;toast(to=="boven"?(X<-100?"Oerwoud":X>100?"Vulkaangebied":"Dorp"):DIMS[to]);store()}
+function start(m){const had=save.state&&save.state.mode==m;mode=m;started=true;
+  if(had){const s=save.state;tod=s.tod;inv=s.inv;hot=s.hot;sel=s.sel;pl.hp=s.hp;pl.food=s.food;spawnPt=s.spawnPt;if(dim!=s.dim){clearWorld();dim=s.dim}loadAround(s.p[0],s.p[2],1);place_({x:s.p[0],y:s.p[1],z:s.p[2]});pl.yaw=s.p[3];pl.pitch=s.p[4]}
+  else{if(dim!="boven"){clearWorld();dim="boven"}inv={};pl.hp=pl.food=20;tod=.3;spawnPt={x:0,y:SEA+5,z:2};hot=defaultHot();sel=0;loadAround(0,4,2);place_({x:.5,y:SEA+5,z:4.5});pl.yaw=0;pl.pitch=.08}
+  pl.fly=false;pl.big=m=="survival";mobs=[];$("start").hidden=true;playing=true;bar();if(!touchUI)lock();
+  if(!had)toast(m=="survival"?"Survival: houd links ingedrukt om te hakken. E opent je rugzak en het maakmenu":"Creative: E voor alle blokken en meubels, V om te reizen, F om te vliegen")}
+$("creative").onclick=()=>start("creative");$("survival").onclick=()=>start("survival");
+$("reset").onclick=()=>{if($("reset").dataset.sure){try{localStorage.removeItem(SAVEKEY)}catch(e){}for(const k in DIMS){save.edits[k]={};save.portals[k]=[];save.removed[k]={};save.furn[k]=[]}save.state=null;save.opt={};save.boss=0;clearWorld();dim="boven";delete $("reset").dataset.sure;$("reset").textContent="Gewist. Kies een modus"}else{$("reset").dataset.sure=1;$("reset").textContent="Zeker? Tik nog eens"}};
+function pause(){store();playing=false;keys={};mineHeld=false;$("start").hidden=false}
+function key(code){if(code=="KeyE")return menu($("inv").hidden);if(!playing)return;
+  if(code=="KeyF"){if(mode=="creative"){pl.fly=!pl.fly;pl.vy=0;stand()}else toast("Vliegen kan alleen in creative")}
+  if(code=="KeyG"){pl.big=!pl.big;bar()}
+  if(code=="KeyV"){if(mode=="creative")menu(true,"travel");else toast("In survival reis je door portalen")}
+  if(/^Digit[1-9]$/.test(code)){sel=+code[5]-1;bar()}}
+addEventListener("keydown",e=>{if(e.target.tagName=="INPUT"){if(e.key=="Escape")menu(false);return}
+  if(e.key=="Escape"){if(!$("inv").hidden||!$("travel").hidden)menu(false);else if(started)pause();return}
+  if(e.code=="Space"&&playing)e.preventDefault();keys[e.code]=true;if(!e.repeat)key(e.code)});
+addEventListener("keyup",e=>keys[e.code]=false);addEventListener("blur",()=>{keys={};mineHeld=false});
+document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement)mineHeld=false});
+const look=(dx,dy,k=.0028)=>{pl.yaw-=clamp(dx,-200,200)*k;pl.pitch=clamp(pl.pitch-clamp(dy,-200,200)*k,-1.55,1.55)};
+/* computer: zoals in versie 1 */
+let drag=null,touchUI=false;
+function primary(){mineHeld=true;attack()}
+const release=()=>{mineHeld=false;mining=null};
+cv.addEventListener("pointerdown",e=>{if(!playing||e.pointerType=="touch")return;
+  if(document.pointerLockElement==cv){e.button==2?use():primary();return}
+  drag={x:e.clientX,y:e.clientY,m:0,b:e.button,t:performance.now()};cv.setPointerCapture(e.pointerId);
+  if(mode=="survival"&&e.button==0)setTimeout(()=>{if(drag&&drag.m<8)primary()},180)});
+addEventListener("pointermove",e=>{if(!playing||e.pointerType=="touch")return;if(document.pointerLockElement==cv)return look(e.movementX,e.movementY);
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);look(dx*1.6,dy*1.6)}});
+addEventListener("pointerup",e=>{if(e.pointerType=="touch")return;if(drag&&drag.m<8&&!mineHeld){drag.b==2?use():attack();lock()}drag=null;release()});
+addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("wheel",e=>{if(!playing)return;sel=(sel+(e.deltaY>0?1:8))%9;bar()},{passive:true});
+/* touchscreen: joystick links, vegen om te kijken, knoppen rechts */
+function showTouch(){if(touchUI)return;touchUI=true;document.body.classList.add("touch")}
+if(matchMedia("(pointer:coarse)").matches)showTouch();
+addEventListener("touchstart",showTouch,{passive:true});
+const stick=$("stick"),knob=$("knob");let joyId=null;
+function joyMove(e){const r=stick.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/(R*.7),y=(e.clientY-r.top-R)/(R*.7);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy=l<.15?[0,0]:[x,-y];knob.style.transform=`translate(${x*R*.6}px,${y*R*.6}px)`}
+const joyEnd=e=>{if(e.pointerId!=joyId)return;joyId=null;joy=[0,0];knob.style.transform=""};
+stick.addEventListener("pointerdown",e=>{e.preventDefault();joyId=e.pointerId;stick.setPointerCapture(e.pointerId);joyMove(e)});
+stick.addEventListener("pointermove",e=>{if(e.pointerId==joyId)joyMove(e)});stick.addEventListener("pointerup",joyEnd);stick.addEventListener("pointercancel",joyEnd);
+const fingers=new Map();
+cv.addEventListener("pointerdown",e=>{if(e.pointerType!="touch"||!playing)return;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,m:0,t:performance.now()});cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{const f=fingers.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;f.m+=Math.abs(dx)+Math.abs(dy);look(dx,dy,.006)});
+const fingerEnd=e=>{const f=fingers.get(e.pointerId);if(!f)return;fingers.delete(e.pointerId);if(f.m<10&&performance.now()-f.t<300&&playing)use()};
+cv.addEventListener("pointerup",fingerEnd);cv.addEventListener("pointercancel",e=>fingers.delete(e.pointerId));
+document.querySelectorAll("[data-a]").forEach(b=>{const a=b.dataset.a;
+  b.addEventListener("pointerdown",e=>{e.preventDefault();if(a=="inv")return menu(true);if(a=="pause")return pause();if(!playing)return;b.setPointerCapture(e.pointerId);
+    if(a=="break")primary();else if(a=="use")use();else if(a=="jump")keys.Space=true;else if(a=="down")keys.ShiftLeft=true;else key(a)});
+  const up=()=>{if(a=="break")release();if(a=="jump")keys.Space=false;if(a=="down")keys.ShiftLeft=false};b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up)});
+addEventListener("pagehide",store);addEventListener("visibilitychange",()=>{if(document.hidden)store()});
+
+/* ---------- lus ---------- */
+const RADIUS=matchMedia("(pointer:coarse)").matches?6:9;
+const order=[];for(let a=-RADIUS;a<=RADIUS;a++)for(let b=-RADIUS;b<=RADIUS;b++)if(a*a+b*b<=RADIUS*RADIUS+2)order.push([a,b]);order.sort((p,q)=>p[0]**2+p[1]**2-q[0]**2-q[1]**2);
+let pending=0;
+function stream(budget){const t0=performance.now(),cx=Math.floor(pl.x)>>4,cz=Math.floor(pl.z)>>4;pending=0;
+  for(const[a,b]of order){const x=cx+a,z=cz+b;let c=worlds[dim].get(ck(x,z));if(c&&!c.dirty)continue;pending++;if(performance.now()-t0>budget)continue;
+    /* buren eerst opbouwen zodat randen kloppen */
+    for(const[i,j]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(!worlds[dim].get(ck(x+i,z+j)))makeChunk(x+i,z+j);
+    meshChunk(worlds[dim].get(ck(x,z)))}
+  if(worlds[dim].size>order.length*1.7)for(const[k,c]of worlds[dim])if(Math.hypot(c.cx-cx,c.cz-cz)>RADIUS+3){dropMesh(c);worlds[dim].delete(k)}}
+const ents=mkMesh(),entsB=mkMesh();
+function entities(far){const a=[],o=[];
+  for(const c of worlds[dim].values())for(const f of c.furn){if(Math.hypot(f.x-pl.x,f.z-pl.z)>far)continue;for(const b of furnBoxes(f))cuboid(a,0,0,0,0,b[0],b[1],b[2],b[3]-b[0],b[4]-b[1],b[5]-b[2],b[6],b[7])}
+  for(const m of mobs){const d=M[m.k];if(Math.hypot(m.x-pl.x,m.z-pl.z)>far+40)continue;const blink=m.hurt>0?col("#ff3030"):m.fuse>0&&(m.fuse*8|0)%2?col("#ffffff"):null;
+    for(const p of d.parts)cuboid(a,m.x,m.y,m.z,m.a,p[0],p[1],p[2],p[3],p[4],p[5],blink??p[6],p[7]||blink!=null)}
+  const h=playing&&ray();if(h&&h.type=="b"){const g=group(h.p),p=g[0],n=pl.big?4:1,t=col("#ffffff"),e=.04;
+    for(const i of[0,1])for(const j of[0,1]){cuboid(o,p[0],p[1],p[2],0,-e,i*n-e,j*n-e,n+2*e,2*e,2*e,t,1);cuboid(o,p[0],p[1],p[2],0,i*n-e,-e,j*n-e,2*e,n+2*e,2*e,t,1);cuboid(o,p[0],p[1],p[2],0,i*n-e,j*n-e,-e,2*e,2*e,n+2*e,t,1)}}
+  fillMesh(ents,a,true);fillMesh(entsB,o,true)}
+const ENV={boven:null,nether:{sky:[.22,.05,.04],amb:[.62,.42,.38]},einde:{sky:[.05,.03,.1],amb:[.68,.62,.8]},hemel:{sky:[.66,.84,1],amb:[1.02,1,.98]},kristal:{sky:[.02,.015,.06],amb:[.2,.18,.34]}};
+function env(){if(dim!="boven")return ENV[dim];const day=clamp(.5+Math.sin((tod-.25)*6.283)*1.6,0,1),v=clamp((200-Math.hypot(pl.x-VOL.x,pl.z-VOL.z))/80,0,1);
+  const sky=[.55,.75,.92].map((c,i)=>(c*(1-v)+[.42,.28,.25][i]*v)*(day*.92+.08));const amb=[0,1,2].map(i=>[.28,.3,.48][i]*(1-day)+day);return{sky,amb}}
+const LP=new Float32Array(48),LC=new Float32Array(36);
+function lights(){const all=[];for(const c of worlds[dim].values()){for(const l of c.lights)all.push(l);for(const f of c.furn)if(FURN[f.t].light)all.push([f.x+1,f.y+7,f.z+1,FURN[f.t].light,34])}
+  const d=l=>Math.hypot(l[0]-pl.x,l[1]-pl.y,l[2]-pl.z)-l[4];all.sort((a,b)=>d(a)-d(b));LP.fill(0);LC.fill(0);all.slice(0,12).forEach((l,i)=>{LP.set([l[0],l[1],l[2],l[4]],i*4);LC.set(l[3],i*3)})}
+function render(){
+  const dpr=Math.min(devicePixelRatio||1,1.5),w=cv.clientWidth*dpr|0,h=cv.clientHeight*dpr|0;if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+  const E=env(),far=RADIUS*16-8;gl.viewport(0,0,w,h);gl.clearColor(...E.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+  const asp=w/h,fl=Math.min(1/Math.tan(.65),1.15*Math.max(asp,.75)),n=.2,fa=600,eye=eyePos();
+  const pr=new Float32Array([fl/asp,0,0,0,0,fl,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]);
+  const cy=Math.cos(pl.yaw),sy=Math.sin(pl.yaw),cp=Math.cos(pl.pitch),sn=Math.sin(pl.pitch);
+  const view=new Float32Array([cy,sy*sn,sy*cp,0,0,cp,-sn,0,-sy,cy*sn,cy*cp,0,0,0,0,1]);
+  const tr=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,-eye[0],-eye[1],-eye[2],1]);
+  gl.uniformMatrix4fv(U.m,false,mul(pr,mul(view,tr)));gl.uniform3fv(U.eye,eye);gl.uniform3fv(U.sky,E.sky);gl.uniform3fv(U.amb,E.amb);gl.uniform1f(U.far,far);gl.uniform1f(U.cut,.5);gl.uniform1f(U.alpha,1);gl.uniform1f(U.flip,0);
+  lights();gl.uniform4fv(U.LP,LP);gl.uniform3fv(U.LC,LC);
+  const d=dir(),vis=[];for(const c of worlds[dim].values()){if(!c.mesh)continue;const dx=c.ox+8-eye[0],dz=c.oz+8-eye[2],dist=Math.hypot(dx,dz);
+    if(dist<far+16&&(dist<40||Math.abs(pl.pitch)>.8||(dx*d[0]+dz*d[2])/(dist*Math.hypot(d[0],d[2]))>.1))vis.push([dist,c])}
+  vis.sort((a,b)=>a[0]-b[0]);entities(far);
+  if(dim=="kristal"){ /* spiegelbeeld onder het ijs */
+    gl.uniform1f(U.flip,KF+1);for(const[,c]of vis)draw(c.mesh[0]);draw(ents);gl.uniform1f(U.flip,0);gl.clear(gl.DEPTH_BUFFER_BIT)}
+  for(const[,c]of vis)draw(c.mesh[0]);draw(ents);draw(entsB);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.cut,.02);gl.uniform1f(U.alpha,dim=="kristal"?.8:1);
+  for(let i=vis.length-1;i>=0;i--)draw(vis[i][1].mesh[1]);gl.depthMask(true);gl.disable(gl.BLEND);
+}
+let last=0,hudT=0,spawnT=0,saveT=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  stream(pending>60?30:9);
+  if(playing&&chunkAt(Math.floor(pl.x),Math.floor(pl.z))){step(dt);moveMobs(dt);
+    if((spawnT+=dt)>.7){spawnT=0;spawnMobs()}
+    if((saveT+=dt)>8){saveT=0;store()}
+    if(mining&&mineHeld){const h=ray();if(!h||h.type!=mining.h.type||(h.type=="b"&&h.p.join()!=mining.h.p.join())){if(h&&h.type!="m")mining={h,t:0};else mining=null}
+      else{mining.t+=dt;const need=h.type=="f"?.6:mineTime(h.v);if(mining.t>=need){breakNow(h);mining=null}}}
+    else if(mineHeld&&mode=="survival"){const h=ray();if(h&&h.type!="m")mining={h,t:0}}
+    else if(mineHeld&&mode=="creative"){if((pl.rep=(pl.rep||0)+dt)>.25){pl.rep=0;attack()}}}
+  const prog=mining&&mining.h.type?mining.t/(mining.h.type=="f"?.6:mineTime(mining.h.v)):0;$("prog").hidden=!prog;$("prog").firstChild.style.width=Math.min(100,prog*100)+"%";
+  flash=Math.max(0,flash-dt);$("flash").style.opacity=flash*1.6;
+  render();
+  if(t-hudT>200){hudT=t;const where=dim!="boven"?DIMS[dim]:volc(pl.x,pl.z).f>.5?"Vulkaangebied":isJungle(pl.x,pl.z)?"Oerwoud":inVillage(pl.x,pl.z)?"Dorp":"Vlakte";
+    $("hud").textContent=(mode=="survival"?"Survival":"Creative")+" · "+where+(pl.fly?" · vliegen":"")+(dim=="boven"&&mode=="survival"&&isNight()?" · nacht":"")+(pending>40?" · laden…":"");
+    $("stats").hidden=mode!="survival"||!started;$("hp").style.width=pl.hp*5+"%";$("food").style.width=pl.food*5+"%";
+    const boss=mobs.find(m=>m.k=="slang");$("boss").hidden=!boss;if(boss)$("boss").firstChild.style.width=boss.hp/M.slang.hp*100+"%";
+    document.querySelectorAll(".cr").forEach(e=>e.hidden=mode!="creative")}
+}
+col("#ff3030");col("#ffffff");initTex();restore();if(save.state){dim=save.state.dim;pl.x=save.state.p[0];pl.y=save.state.p[1];pl.z=save.state.p[2];$(save.state.mode).textContent+=" (verder spelen)"}
+hot=defaultHot();bar();requestAnimationFrame(loop);
+window.MF={pl,key,start,goto,travel,use,attack,ray,get,setBlock,B,byName,mobs:()=>mobs,newMob,worlds,give,craft,RECIPES,inv:()=>inv,hot:()=>hot,pick:(k)=>{hot[sel]=k;bar()},state:()=>({dim,mode,pending,playing,tod}),readyPortal,ensure,M,FURN,save};
+
+</script>
+
+</body></html>
